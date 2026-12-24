@@ -9,7 +9,9 @@ import type { SharedProps } from '@/lib/types';
 export default function Login() {
     const { props } = usePage<SharedProps>();
     const { t, locale, dir } = useT();
-    const [dark, setDark] = useState(false);
+    const [dark, setDark] = useState(() =>
+        typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false,
+    );
     const form = useForm({
         email: '',
         password: '',
@@ -34,6 +36,8 @@ export default function Login() {
         const next = !dark;
         setDark(next);
         document.documentElement.classList.toggle('dark', next);
+        document.documentElement.style.backgroundColor = next ? '#020617' : '#f8fafc';
+        document.documentElement.style.colorScheme = next ? 'dark' : 'light';
         localStorage.setItem('sareebill-theme', next ? 'dark' : 'light');
     };
 

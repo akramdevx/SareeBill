@@ -137,7 +137,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         customers: [],
         products: [],
     });
-    const [dark, setDark] = useState(false);
+    const [dark, setDark] = useState(() =>
+        typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false,
+    );
 
     const profileRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
@@ -246,6 +248,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         const next = !dark;
         setDark(next);
         document.documentElement.classList.toggle('dark', next);
+        document.documentElement.style.backgroundColor = next ? '#020617' : '#f8fafc';
+        document.documentElement.style.colorScheme = next ? 'dark' : 'light';
         localStorage.setItem('sareebill-theme', next ? 'dark' : 'light');
     };
 
