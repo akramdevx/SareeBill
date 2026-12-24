@@ -13,30 +13,34 @@ import {
     Select,
 } from '@/components/ui';
 import { useT } from '@/lib/i18n';
-import type { Paginator } from '@/lib/types';
+import type { CurrencyOption, Paginator } from '@/lib/types';
 
 export default function ReportsIndex({
     title,
     headings,
     rows,
     types,
+    currencies = [],
     filters,
 }: {
     title: string;
     headings: string[];
     rows: Paginator<string[]>;
     types: Array<{ value: string; label: string }>;
-    filters: { type: string; from: string | null; to: string | null };
+    currencies?: CurrencyOption[];
+    filters: { type: string; from: string | null; to: string | null; currency?: string };
 }) {
     const { t } = useT();
     const [type, setType] = useState(filters.type ?? 'sales');
     const [from, setFrom] = useState(filters.from ?? '');
     const [to, setTo] = useState(filters.to ?? '');
+    const [currency, setCurrency] = useState(filters.currency ?? '');
 
     const queryString = new URLSearchParams({
         type,
         ...(from ? { from } : {}),
         ...(to ? { to } : {}),
+        ...(currency ? { currency } : {}),
     }).toString();
 
     const apply = (e: React.FormEvent) => {
@@ -45,6 +49,7 @@ export default function ReportsIndex({
             type,
             ...(from ? { from } : {}),
             ...(to ? { to } : {}),
+            ...(currency ? { currency } : {}),
         });
     };
 
@@ -64,12 +69,22 @@ export default function ReportsIndex({
             />
 
             <Card className="mb-5 p-4">
-                <form onSubmit={apply} className="grid gap-3 sm:grid-cols-4 sm:items-end">
+                <form onSubmit={apply} className="grid gap-3 sm:grid-cols-5 sm:items-end">
                     <Field label={t('Report type')}>
                         <Select value={type} onChange={(e) => setType(e.target.value)}>
                             {types.map((item) => (
                                 <option key={item.value} value={item.value}>
                                     {item.label}
+                                </option>
+                            ))}
+                        </Select>
+                    </Field>
+                    <Field label={t('Currency')}>
+                        <Select value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                            <option value="">{t('All currencies')}</option>
+                            {currencies.map((c) => (
+                                <option key={c.code} value={c.code}>
+                                    {c.code} — {c.symbol}
                                 </option>
                             ))}
                         </Select>

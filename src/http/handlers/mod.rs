@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod currencies;
 pub mod customers;
 pub mod dashboard;
 pub mod invoice_actions;

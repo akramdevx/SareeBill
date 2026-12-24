@@ -12,8 +12,15 @@ import {
     Textarea,
 } from '@/components/ui';
 import { useT } from '@/lib/i18n';
+import type { CurrencyOption } from '@/lib/types';
 
-export default function ProductsCreate({ currency }: { currency: string }) {
+export default function ProductsCreate({
+    currency,
+    currencies,
+}: {
+    currency: string;
+    currencies: CurrencyOption[];
+}) {
     const { t } = useT();
     const form = useForm({
         name: '',
@@ -21,9 +28,11 @@ export default function ProductsCreate({ currency }: { currency: string }) {
         type: 'product',
         description: '',
         unit: 'pc',
+        currency: '',
         price: '0',
         active: true,
     });
+    const effectiveCurrency = form.data.currency || currency;
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -73,7 +82,25 @@ export default function ProductsCreate({ currency }: { currency: string }) {
                                 required
                             />
                         </Field>
-                        <Field label={`${t('Price')} (${currency})`} error={form.errors.price}>
+                        <Field label={t('Currency')} error={form.errors.currency}>
+                            <Select
+                                value={form.data.currency}
+                                onChange={(e) => form.setData('currency', e.target.value)}
+                            >
+                                <option value="">
+                                    {t('Default currency')} ({currency})
+                                </option>
+                                {currencies.map((c) => (
+                                    <option key={c.code} value={c.code}>
+                                        {c.code} — {c.name} ({c.symbol})
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <Field
+                            label={`${t('Price')} (${effectiveCurrency})`}
+                            error={form.errors.price}
+                        >
                             <Input
                                 inputMode="decimal"
                                 value={form.data.price}

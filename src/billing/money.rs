@@ -1,10 +1,10 @@
 //! Money is stored as integer minor units. Every rate (tax, discount percentage) is a
 //! basis-point style integer too, so `500` means `5.00%`.
 
-/// The currencies the settings page offers.
-pub const CURRENCIES: [&str; 17] = [
-    "USD", "EUR", "GBP", "SAR", "AED", "EGP", "JOD", "KWD", "BHD", "OMR", "JPY", "CAD", "AUD", "MAD", "QAR", "IQD",
-    "TND",
+/// The built-in fallback currencies before querying the `currencies` table.
+pub const CURRENCIES: [&str; 18] = [
+    "YER", "SAR", "USD", "EUR", "GBP", "AED", "EGP", "JOD", "KWD", "BHD", "OMR", "JPY", "CAD", "AUD", "MAD", "QAR",
+    "IQD", "TND",
 ];
 
 /// The largest amount a rounding step may produce, matching InvoiceKit's limit.
@@ -15,7 +15,7 @@ const WHOLE_DIGITS: usize = 12;
 
 pub fn precision(currency: &str) -> u32 {
     match currency {
-        "JPY" => 0,
+        "YER" | "JPY" => 0,
         "JOD" | "KWD" | "BHD" | "OMR" | "IQD" | "TND" => 3,
         _ => 2,
     }
@@ -68,7 +68,12 @@ pub fn trim(minor: i64, precision: u32) -> String {
 
 /// Formats minor units for people: `"12.50 USD"` or `"USD 12.50"`, grouped with commas.
 pub fn format(minor: i64, currency: &str, position: &str, grouped: bool) -> String {
-    let mut amount = decimal(minor, precision(currency));
+    format_with_precision(minor, currency, precision(currency), position, grouped)
+}
+
+/// Formats minor units using an explicit decimal precision (from the `currencies` table or invoice snapshot).
+pub fn format_with_precision(minor: i64, currency: &str, decimals: u32, position: &str, grouped: bool) -> String {
+    let mut amount = decimal(minor, decimals);
 
     if grouped {
         let (whole, fraction) = amount.split_once('.').unwrap_or((&amount, ""));

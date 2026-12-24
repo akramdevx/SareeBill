@@ -50,12 +50,25 @@ export interface CustomerOption {
     notes?: string | null;
 }
 
+export interface CurrencyOption {
+    id?: number;
+    code: string;
+    name: string;
+    symbol: string;
+    precision: number;
+    active?: boolean;
+    is_default?: boolean;
+    invoice_count?: number;
+    product_count?: number;
+}
+
 export interface ProductOption {
     id: number;
     name: string;
     unit: string;
     type: 'product' | 'service';
     price: number;
+    currency?: string;
     price_decimal: string;
     price_formatted: string;
 }

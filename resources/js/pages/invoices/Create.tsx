@@ -4,13 +4,14 @@ import { AppShell } from '@/components/AppShell';
 import { InvoiceForm } from '@/components/InvoiceForm';
 import { LinkButton, PageHeader } from '@/components/ui';
 import { useT } from '@/lib/i18n';
-import type { CustomerOption, ProductOption } from '@/lib/types';
+import type { CurrencyOption, CustomerOption, ProductOption } from '@/lib/types';
 
 export default function InvoicesCreate({
     token,
     currency,
     format,
     precision,
+    currencies,
     default_tax_rate,
     default_terms,
     issue_date,
@@ -21,6 +22,7 @@ export default function InvoicesCreate({
     currency: string;
     format: string;
     precision: number;
+    currencies: CurrencyOption[];
     default_tax_rate: string;
     default_terms: string | null;
     issue_date: string;
@@ -46,6 +48,7 @@ export default function InvoicesCreate({
                 currency={currency}
                 format={format}
                 precision={precision}
+                currencies={currencies}
                 customers={customers}
                 products={products}
                 initial={{

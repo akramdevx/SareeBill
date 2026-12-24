@@ -4,7 +4,7 @@ import { AppShell } from '@/components/AppShell';
 import { InvoiceForm } from '@/components/InvoiceForm';
 import { LinkButton, PageHeader } from '@/components/ui';
 import { useT } from '@/lib/i18n';
-import type { CustomerOption, ProductOption } from '@/lib/types';
+import type { CurrencyOption, CustomerOption, ProductOption } from '@/lib/types';
 
 interface DraftInvoice {
     id: number;
@@ -32,10 +32,12 @@ interface DraftInvoice {
 
 export default function InvoicesEdit({
     invoice,
+    currencies,
     customers,
     products,
 }: {
     invoice: DraftInvoice;
+    currencies: CurrencyOption[];
     customers: CustomerOption[];
     products: ProductOption[];
 }) {
@@ -68,6 +70,7 @@ export default function InvoicesEdit({
                 currency={invoice.currency}
                 format={invoice.format}
                 precision={invoice.precision}
+                currencies={currencies}
                 customers={customers}
                 products={products}
                 initial={{

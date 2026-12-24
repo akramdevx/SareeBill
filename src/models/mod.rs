@@ -1,3 +1,4 @@
+mod currency;
 mod customer;
 mod invoice;
 mod payment;
@@ -6,6 +7,7 @@ mod role;
 mod setting;
 mod user;
 
+pub use currency::Currency;
 pub use customer::Customer;
 pub use invoice::{Invoice, InvoiceItem, Party, Seller, Status};
 pub use payment::Payment;

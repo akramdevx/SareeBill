@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 
 import {
     AlertIcon,
@@ -225,16 +225,29 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
 
 export default function Dashboard({
     kpis,
+    currency_totals = [],
+    currencies = [],
+    currency = '',
+    default_currency = '',
     trend,
     overdue,
     recent,
 }: {
     kpis: Kpis;
+    currency_totals?: Array<Kpis & { currency: string; is_default?: boolean }>;
+    currencies?: string[];
+    currency?: string;
+    default_currency?: string;
     trend: TrendPoint[];
     overdue: InvoiceRow[];
     recent: InvoiceRow[];
 }) {
     const { t } = useT();
+    const switchCurrency = (code: string) => {
+        router.get('/', code === default_currency ? {} : { currency: code }, {
+            preserveScroll: true,
+        });
+    };
 
     const cards = [
         {
@@ -284,10 +297,30 @@ export default function Dashboard({
             <PageHeader
                 title={t('Dashboard')}
                 actions={
-                    <LinkButton href="/invoices/create">
-                        <PlusIcon className="h-4 w-4" />
-                        {t('New invoice')}
-                    </LinkButton>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {currencies.length > 1 && (
+                            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-800 dark:bg-slate-900">
+                                {currencies.map((code) => (
+                                    <button
+                                        key={code}
+                                        type="button"
+                                        onClick={() => switchCurrency(code)}
+                                        className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
+                                            code === currency
+                                                ? 'bg-teal-700 text-white'
+                                                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        {code}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                        <LinkButton href="/invoices/create">
+                            <PlusIcon className="h-4 w-4" />
+                            {t('New invoice')}
+                        </LinkButton>
+                    </div>
                 }
             />
 

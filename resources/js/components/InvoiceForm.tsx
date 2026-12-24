@@ -2,7 +2,7 @@ import { useForm } from '@inertiajs/react';
 
 import { Button, Card, Field, Input, LinkButton, Select, Textarea } from '@/components/ui';
 import { useT } from '@/lib/i18n';
-import type { CustomerOption, ProductOption } from '@/lib/types';
+import type { CurrencyOption, CustomerOption, ProductOption } from '@/lib/types';
 
 export interface InvoiceLineForm {
     product_id: number | null;
@@ -42,9 +42,10 @@ export function InvoiceForm({
     initial,
     submitUrl,
     method,
-    currency,
+    currency: initialCurrency,
     format,
-    precision,
+    precision: initialPrecision,
+    currencies,
     customers,
     products,
 }: {
@@ -54,11 +55,16 @@ export function InvoiceForm({
     currency: string;
     format: string;
     precision: number;
+    currencies?: CurrencyOption[];
     customers: CustomerOption[];
     products: ProductOption[];
 }) {
     const { t } = useT();
     const form = useForm<InvoiceFormValues>(initial);
+    const activeCurrency = form.data.currency || initialCurrency;
+    const selectedCurrencyOpt = currencies?.find((c) => c.code === activeCurrency);
+    const currency = activeCurrency;
+    const precision = selectedCurrencyOpt?.precision ?? initialPrecision;
 
     const subtotal = form.data.items.reduce(
         (sum, item) => sum + toNumber(item.quantity) * toNumber(item.price),
@@ -138,7 +144,7 @@ export function InvoiceForm({
             )}
 
             <Card className="p-6">
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <Field label={t('Customer')} error={errors.customer_id}>
                         <Select
                             value={form.data.customer_id}
@@ -150,6 +156,22 @@ export function InvoiceForm({
                                     {customer.name}
                                 </option>
                             ))}
+                        </Select>
+                    </Field>
+                    <Field label={t('Currency')} error={errors.currency}>
+                        <Select
+                            value={form.data.currency}
+                            onChange={(e) => form.setData('currency', e.target.value)}
+                        >
+                            {currencies && currencies.length > 0 ? (
+                                currencies.map((c) => (
+                                    <option key={c.code} value={c.code}>
+                                        {c.code} — {c.symbol}
+                                    </option>
+                                ))
+                            ) : (
+                                <option value={initialCurrency}>{initialCurrency}</option>
+                            )}
                         </Select>
                     </Field>
                     <Field label={t('Issue date')} error={errors.issue_date}>

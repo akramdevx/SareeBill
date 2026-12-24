@@ -93,6 +93,12 @@ const INVOICING_NAV: NavItem[] = [
 
 const ADMIN_NAV: NavItem[] = [
     {
+        href: '/currencies',
+        label: 'Currencies',
+        icon: GlobeIcon,
+        match: (u) => u.startsWith('/currencies'),
+    },
+    {
         href: '/users',
         label: 'Users',
         icon: UsersIcon,

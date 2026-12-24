@@ -194,7 +194,13 @@ impl Invoice {
     }
 
     pub fn money(&self, minor: i64) -> String {
-        crate::billing::money::format(minor, &self.currency, &self.seller.format, true)
+        crate::billing::money::format_with_precision(
+            minor,
+            &self.currency,
+            self.precision as u32,
+            &self.seller.format,
+            true,
+        )
     }
 }
 

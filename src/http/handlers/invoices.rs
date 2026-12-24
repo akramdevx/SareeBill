@@ -7,12 +7,13 @@ use laravel::time::{civil::Date, today};
 use crate::billing::actions::{self, InvoiceData};
 use crate::billing::calculator::Item;
 use crate::billing::money;
-use crate::models::{Customer, Invoice, Payment, Product, Setting};
+use crate::models::{Currency, Customer, Invoice, Payment, Product, Setting};
 
 #[laravel::query]
 pub struct InvoiceFilters {
     pub status: Option<String>,
     pub customer_id: Option<i64>,
+    pub currency: Option<String>,
     pub search: Option<String>,
     pub sort: Option<String>,
     pub dir: Option<String>,
@@ -143,6 +144,9 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
         .when_some(filters.customer_id, |query, id| {
             query.filter(Invoice::customer_id.eq(id))
         })
+        .when_some(filters.currency.as_deref().map(str::trim).filter(|s| !s.is_empty()), |query, code| {
+            query.filter(Invoice::currency.eq(code.to_uppercase()))
+        })
         .when_some(status, |query, value| match value {
             "draft" => query.filter(Invoice::number.is_null() & Invoice::cancelled_at.is_null()),
             "cancelled" => query.filter(Invoice::cancelled_at.is_not_null()),
@@ -202,15 +206,22 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
         });
 
     let customers = Customer::query().order_by(Customer::name).get().await?;
+    let currencies = Currency::query().order_by(Currency::code).get().await?;
 
     Ok(inertia::render(
         "invoices/Index",
         props! {
             invoices => invoices,
             customers => customers,
+            currencies => currencies.into_iter().map(|c| serde_json::json!({
+                "code": c.code,
+                "name": c.name,
+                "symbol": c.symbol,
+            })).collect::<Vec<_>>(),
             filters => serde_json::json!({
                 "status": status.unwrap_or_default(),
                 "customer_id": filters.customer_id,
+                "currency": filters.currency.unwrap_or_default().to_uppercase(),
                 "search": search.unwrap_or_default(),
                 "sort": sort,
                 "dir": dir,
@@ -221,7 +232,12 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
 
 pub async fn create() -> laravel::Result<Page> {
     let settings = Setting::current().await?;
-    let precision = money::precision(&settings.currency);
+    let currencies = Currency::active_list().await?;
+    let precision = currencies
+        .iter()
+        .find(|c| c.code == settings.currency)
+        .map(|c| c.precision as u32)
+        .unwrap_or_else(|| money::precision(&settings.currency));
     let customers = Customer::query().order_by(Customer::name).get().await?;
     let products = product_options(&settings.currency, &settings.format).await?;
 
@@ -232,6 +248,7 @@ pub async fn create() -> laravel::Result<Page> {
             currency => settings.currency,
             format => settings.format,
             precision => precision,
+            currencies => serialize_currencies(&currencies),
             default_tax_rate => money::trim(settings.tax_rate as i64, 2),
             default_terms => settings.terms,
             issue_date => today().to_string(),
@@ -288,6 +305,7 @@ pub async fn edit(mut invoice: Invoice) -> laravel::Result<Response> {
 
     invoice.load(Invoice::items).await?;
     let settings = Setting::current().await?;
+    let currencies = Currency::active_list().await?;
     let precision = invoice.precision as u32;
     let customers = Customer::query().order_by(Customer::name).get().await?;
     let products = product_options(&invoice.currency, &invoice.seller.format).await?;
@@ -324,6 +342,7 @@ pub async fn edit(mut invoice: Invoice) -> laravel::Result<Response> {
             }),
             customers => customers,
             products => products,
+            currencies => serialize_currencies(&currencies),
             settings_currency => settings.currency,
         },
     )
@@ -348,8 +367,12 @@ pub async fn update(invoice: Invoice, Valid(form): Valid<InvoiceForm>) -> larave
     Ok(Redirect::to(target).with("status", message))
 }
 
-async fn product_options(currency: &str, format: &str) -> laravel::Result<Vec<serde_json::Value>> {
-    let precision = money::precision(currency);
+async fn product_options(default_currency: &str, format: &str) -> laravel::Result<Vec<serde_json::Value>> {
+    let all_currencies = Currency::query().get().await?;
+    let precision_map: std::collections::HashMap<String, u32> = all_currencies
+        .iter()
+        .map(|c| (c.code.clone(), c.precision as u32))
+        .collect();
     let products = Product::query()
         .filter(Product::active.eq(true))
         .order_by(Product::name)
@@ -359,17 +382,41 @@ async fn product_options(currency: &str, format: &str) -> laravel::Result<Vec<se
     Ok(products
         .into_iter()
         .map(|product| {
+            let eff_currency = product
+                .currency
+                .as_deref()
+                .unwrap_or(default_currency);
+            let precision = precision_map
+                .get(eff_currency)
+                .copied()
+                .unwrap_or_else(|| money::precision(eff_currency));
             serde_json::json!({
                 "id": product.id,
                 "name": product.name,
                 "unit": product.unit,
                 "type": product.kind,
                 "price": product.price,
+                "currency": eff_currency,
                 "price_decimal": money::decimal(product.price, precision),
-                "price_formatted": money::format(product.price, currency, format, true),
+                "price_formatted": money::format_with_precision(product.price, eff_currency, precision, format, true),
             })
         })
         .collect())
+}
+
+fn serialize_currencies(currencies: &[Currency]) -> Vec<serde_json::Value> {
+    currencies
+        .iter()
+        .map(|c| {
+            serde_json::json!({
+                "code": c.code,
+                "name": c.name,
+                "symbol": c.symbol,
+                "precision": c.precision,
+                "is_default": c.is_default,
+            })
+        })
+        .collect()
 }
 
 fn serialize_invoice(

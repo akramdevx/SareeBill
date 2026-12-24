@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::billing::money;
-use crate::models::{Invoice, Product, Setting};
+use crate::models::{Currency, Setting};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -40,13 +40,9 @@ pub struct SettingsInput {
     pub footer: Option<String>,
 }
 
-async fn currency_locked() -> laravel::Result<bool> {
-    Ok(Product::query().exists().await? || Invoice::query().exists().await?)
-}
-
 pub async fn edit() -> laravel::Result<Page> {
     let settings = Setting::current().await?;
-    let locked = currency_locked().await?;
+    let currencies = Currency::active_list().await?;
 
     Ok(inertia::render(
         "settings/Edit",
@@ -67,16 +63,25 @@ pub async fn edit() -> laravel::Result<Page> {
                 "tax_rate": money::decimal(settings.tax_rate as i64, 2),
                 "next_number": settings.next_number,
             }),
-            currencies => money::CURRENCIES,
-            currency_locked => locked,
+            currencies => currencies.into_iter().map(|c| serde_json::json!({
+                "id": c.id,
+                "code": c.code,
+                "name": c.name,
+                "symbol": c.symbol,
+                "precision": c.precision,
+                "is_default": c.is_default,
+            })).collect::<Vec<_>>(),
+            currency_locked => false,
         },
     ))
 }
 
 pub async fn update(session: Session, Valid(form): Valid<SettingsInput>) -> laravel::Result<Redirect> {
-    if !money::CURRENCIES.contains(&form.currency.as_str()) {
-        invalid!(currency => lang::get!("Check this value, quantity or rate."));
-    }
+    let code = form.currency.trim().to_uppercase();
+    let currency = Currency::find_by_code(&code)
+        .await?
+        .filter(|c| c.active)
+        .ok_or_else(|| crate::billing::invalid("currency", lang::get!("The selected currency is invalid.")))?;
     if !matches!(form.format.as_str(), "before" | "after") {
         invalid!(format => lang::get!("Check this value, quantity or rate."));
     }
@@ -116,9 +121,13 @@ pub async fn update(session: Session, Valid(form): Valid<SettingsInput>) -> lara
             .await?
             .or_abort(404)?;
 
-        if settings.currency != form.currency && currency_locked().await? {
-            invalid!(currency => lang::get!("Currency cannot change after products or invoices exist."));
-        }
+        let currency_id = currency.id;
+        db::query!("UPDATE currencies SET is_default = false, updated_at = NOW() WHERE id <> {currency_id} AND is_default = true")
+            .update()
+            .await?;
+        db::query!("UPDATE currencies SET is_default = true, updated_at = NOW() WHERE id = {currency_id}")
+            .update()
+            .await?;
 
         let logo = uploaded_path.clone().or_else(|| settings.logo.clone());
         update!(settings {
@@ -128,7 +137,7 @@ pub async fn update(session: Session, Valid(form): Valid<SettingsInput>) -> lara
             email: clean_opt(form.email),
             address: clean_opt(form.address),
             logo,
-            currency: form.currency.as_str(),
+            currency: currency.code.as_str(),
             format: form.format.as_str(),
             locale: form.locale.as_str(),
             prefix: form.prefix.trim(),

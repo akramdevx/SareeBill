@@ -36,11 +36,13 @@ impl Kind {
     }
 }
 
-/// One customer's open balance, for the balances report.
+/// One customer's open balance for a single currency, for the balances report.
 #[derive(db::FromRow)]
 pub struct Balance {
     pub customer_id: Option<i64>,
     pub customer_name: Option<String>,
+    pub currency: String,
+    pub precision: i16,
     pub outstanding: i64,
 }
 
@@ -55,6 +57,7 @@ pub struct Report {
     pub kind: Kind,
     pub from: Option<Date>,
     pub to: Option<Date>,
+    pub currency: Option<String>,
 }
 
 impl Report {
@@ -64,7 +67,7 @@ impl Report {
 
     pub fn headings(&self) -> Vec<String> {
         let keys: &[&str] = match self.kind {
-            Kind::Balances => &["Customer", "Outstanding balance"],
+            Kind::Balances => &["Customer", "Currency", "Outstanding balance"],
             Kind::Payments => &[
                 "Invoice number",
                 "Payment date",
@@ -147,7 +150,6 @@ impl Report {
     }
 
     fn cells(&self, record: &Record, settings: &Setting, today: Date, grouped: bool) -> Vec<String> {
-        let money = |minor: i64| money::format(minor, &settings.currency, &settings.format, grouped);
         let text = |key: &str| laravel::lang::get!(key);
 
         match record {
@@ -156,14 +158,27 @@ impl Report {
                     .customer_name
                     .clone()
                     .unwrap_or_else(|| text("Walk-in customer")),
-                money(balance.outstanding),
+                balance.currency.clone(),
+                money::format_with_precision(
+                    balance.outstanding,
+                    &balance.currency,
+                    balance.precision as u32,
+                    &settings.format,
+                    grouped,
+                ),
             ],
             Record::Payment(payment) => vec![
                 payment.invoice.number.clone().unwrap_or_default(),
                 payment.date.to_string(),
                 text(method_label(&payment.method)),
                 payment.reference.clone().unwrap_or_default(),
-                money(payment.amount),
+                money::format_with_precision(
+                    payment.amount,
+                    &payment.invoice.currency,
+                    payment.invoice.precision as u32,
+                    &payment.invoice.seller.format,
+                    grouped,
+                ),
                 text(if payment.reversed_at.is_some() {
                     "Reversed"
                 } else {
@@ -172,6 +187,15 @@ impl Report {
             ],
             Record::Invoice(invoice) => {
                 let paid = invoice.collected();
+                let fmt = |minor: i64| {
+                    money::format_with_precision(
+                        minor,
+                        &invoice.currency,
+                        invoice.precision as u32,
+                        &invoice.seller.format,
+                        grouped,
+                    )
+                };
 
                 vec![
                     invoice.number.clone().unwrap_or_default(),
@@ -182,8 +206,8 @@ impl Report {
                         .unwrap_or_else(|| text("Walk-in customer")),
                     invoice.issue_date.to_string(),
                     text(status_label(invoice.status(paid, today).key())),
-                    money(invoice.total),
-                    money(invoice.balance(paid)),
+                    fmt(invoice.total),
+                    fmt(invoice.balance(paid)),
                 ]
             }
         }
@@ -199,6 +223,9 @@ impl Report {
         Invoice::query()
             .with_sum(Invoice::receipts, Payment::amount)
             .filter(status)
+            .when_some(self.currency.as_deref(), |query, code| {
+                query.filter(Invoice::currency.eq(code))
+            })
             .when_some(self.from, |query, from| query.filter(Invoice::issue_date.ge(from)))
             .when_some(self.to, |query, to| query.filter(Invoice::issue_date.le(to)))
             .latest(Invoice::issue_date)
@@ -206,8 +233,16 @@ impl Report {
     }
 
     fn payments(&self) -> db::Builder<Payment> {
+        let currency_filter = self.currency.clone();
         Payment::query()
             .with(Payment::invoice)
+            .when_some(currency_filter, |query, code| {
+                query.filter(Payment::invoice_id.is_in(
+                    db::table("invoices")
+                        .select(["id"])
+                        .filter(col("currency").eq(code)),
+                ))
+            })
             .when_some(self.from, |query, from| query.filter(Payment::date.ge(from)))
             .when_some(self.to, |query, to| query.filter(Payment::date.le(to)))
             .latest(Payment::date)
@@ -229,14 +264,25 @@ impl Report {
             .select((
                 "invoices.customer_id",
                 col("customers.name").alias("customer_name"),
+                col("invoices.currency").alias("currency"),
+                col("invoices.precision").alias("precision"),
                 db::raw!("sum(invoices.total - coalesce(receipts.collected, 0))").alias("outstanding"),
             ))
             .filter(Invoice::issued())
+            .when_some(self.currency.as_deref(), |query, code| {
+                query.filter(Invoice::currency.eq(code))
+            })
             .when_some(self.from, |query, from| query.filter(Invoice::issue_date.ge(from)))
             .when_some(self.to, |query, to| query.filter(Invoice::issue_date.le(to)))
-            .group_by(["invoices.customer_id", "customers.name"])
+            .group_by([
+                "invoices.customer_id",
+                "customers.name",
+                "invoices.currency",
+                "invoices.precision",
+            ])
             .having(db::raw!("sum(invoices.total - coalesce(receipts.collected, 0)) > 0"))
             .order_by("invoices.customer_id")
+            .order_by("invoices.currency")
     }
 }
 

@@ -12,6 +12,7 @@ import {
     Textarea,
 } from '@/components/ui';
 import { useT } from '@/lib/i18n';
+import type { CurrencyOption } from '@/lib/types';
 
 interface ProductEditData {
     id: number;
@@ -20,6 +21,7 @@ interface ProductEditData {
     type: 'product' | 'service';
     description: string | null;
     unit: string;
+    currency: string;
     price: string;
     active: boolean;
 }
@@ -27,9 +29,11 @@ interface ProductEditData {
 export default function ProductsEdit({
     product,
     currency,
+    currencies,
 }: {
     product: ProductEditData;
     currency: string;
+    currencies: CurrencyOption[];
 }) {
     const { t } = useT();
     const form = useForm({
@@ -38,9 +42,11 @@ export default function ProductsEdit({
         type: product.type,
         description: product.description ?? '',
         unit: product.unit,
+        currency: product.currency ?? '',
         price: product.price,
         active: product.active,
     });
+    const effectiveCurrency = form.data.currency || currency;
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -92,7 +98,25 @@ export default function ProductsEdit({
                                 required
                             />
                         </Field>
-                        <Field label={`${t('Price')} (${currency})`} error={form.errors.price}>
+                        <Field label={t('Currency')} error={form.errors.currency}>
+                            <Select
+                                value={form.data.currency}
+                                onChange={(e) => form.setData('currency', e.target.value)}
+                            >
+                                <option value="">
+                                    {t('Default currency')} ({currency})
+                                </option>
+                                {currencies.map((c) => (
+                                    <option key={c.code} value={c.code}>
+                                        {c.code} — {c.name} ({c.symbol})
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                        <Field
+                            label={`${t('Price')} (${effectiveCurrency})`}
+                            error={form.errors.price}
+                        >
                             <Input
                                 inputMode="decimal"
                                 value={form.data.price}

@@ -5,12 +5,12 @@ use laravel::str::Uuid;
 use laravel::time::{civil::Date, today};
 
 use super::{calculator, invalid, money};
-use crate::models::{Customer, Invoice, InvoiceItem, Party, Payment, Product, Seller, Setting};
+use crate::models::{Currency, Customer, Invoice, InvoiceItem, Party, Payment, Product, Seller, Setting};
 
 /// Everything the invoice form submits, after its fields have been validated.
 pub struct InvoiceData {
     pub token: Uuid,
-    /// The currency the form displayed, which must still be the business's currency.
+    /// The currency chosen for this invoice (validated against the `currencies` table).
     pub currency: String,
     pub customer_id: Option<i64>,
     pub issue_date: Date,
@@ -99,9 +99,19 @@ pub async fn save(data: &InvoiceData, draft: Option<&Invoice>, issue: bool) -> l
 
             check(invoice.number.is_none() && invoice.revision == revision)?;
         }
-        check(data.currency == settings.currency)?;
+        let requested_code = data.currency.trim().to_uppercase();
+        let currency = Currency::find_by_code(&requested_code)
+            .await?
+            .ok_or_else(|| invalid("currency", laravel::lang::get!("The selected currency is invalid.")))?;
+        let keeping_existing = draft.as_ref().is_some_and(|inv| inv.currency == currency.code);
+        if !currency.active && !keeping_existing {
+            return Err(invalid(
+                "currency",
+                laravel::lang::get!("This currency is inactive and cannot be used for new invoices."),
+            ));
+        }
 
-        let precision = money::precision(&settings.currency);
+        let precision = currency.precision as u32;
         let totals = calculator::calculate(
             &calculator::Amounts {
                 items: &data.items,
@@ -166,7 +176,7 @@ pub async fn save(data: &InvoiceData, draft: Option<&Invoice>, issue: bool) -> l
                 customer_id: customer.as_ref().map(|customer| customer.id),
                 seller,
                 buyer,
-                currency: settings.currency.clone(),
+                currency: currency.code.clone(),
                 precision: precision as i16,
                 discount_type: totals.discount_type.clone(),
                 subtotal: totals.subtotal,
@@ -197,7 +207,7 @@ pub async fn save(data: &InvoiceData, draft: Option<&Invoice>, issue: bool) -> l
                 customer_id: customer.as_ref().map(|customer| customer.id),
                 seller,
                 buyer,
-                currency: settings.currency.clone(),
+                currency: currency.code.clone(),
                 precision: precision as i16,
                 discount_type: totals.discount_type.clone(),
                 subtotal: totals.subtotal,

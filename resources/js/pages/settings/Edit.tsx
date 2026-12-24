@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 
 import { AppShell } from '@/components/AppShell';
 import {
@@ -11,6 +11,7 @@ import {
     Textarea,
 } from '@/components/ui';
 import { useT } from '@/lib/i18n';
+import type { CurrencyOption } from '@/lib/types';
 
 interface SettingsData {
     name: string;
@@ -31,11 +32,9 @@ interface SettingsData {
 export default function SettingsEdit({
     settings,
     currencies,
-    currency_locked,
 }: {
     settings: SettingsData;
-    currencies: string[];
-    currency_locked: boolean;
+    currencies: CurrencyOption[];
 }) {
     const { t } = useT();
     const form = useForm({
@@ -124,34 +123,33 @@ export default function SettingsEdit({
                         {t('Defaults')}
                     </h2>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <Field
-                            label={t('Currency')}
-                            error={form.errors.currency}
-                            hint={
-                                currency_locked
-                                    ? t('Currency is locked after products or invoices exist.')
-                                    : undefined
-                            }
-                        >
+                        <Field label={t('Default currency')} error={form.errors.currency}>
                             <Select
                                 value={form.data.currency}
-                                disabled={currency_locked}
                                 onChange={(e) => form.setData('currency', e.target.value)}
                             >
-                                {currencies.map((code) => (
-                                    <option key={code} value={code}>
-                                        {code}
+                                {currencies.map((c) => (
+                                    <option key={c.code} value={c.code}>
+                                        {c.code} — {c.name} ({c.symbol})
                                     </option>
                                 ))}
                             </Select>
+                            <p className="mt-1 text-xs">
+                                <Link
+                                    href="/currencies"
+                                    className="text-teal-700 hover:underline dark:text-teal-400"
+                                >
+                                    {t('Manage currencies')}
+                                </Link>
+                            </p>
                         </Field>
                         <Field label={t('Currency format')} error={form.errors.format}>
                             <Select
                                 value={form.data.format}
                                 onChange={(e) => form.setData('format', e.target.value)}
                             >
-                                <option value="before">USD 12.34</option>
-                                <option value="after">12.34 USD</option>
+                                <option value="before">{form.data.currency} 12.34</option>
+                                <option value="after">12.34 {form.data.currency}</option>
                             </Select>
                         </Field>
                         <Field label={t('Default language')} error={form.errors.locale}>
