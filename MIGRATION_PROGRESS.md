@@ -8,13 +8,13 @@ Migrating **InvoiceKit** (`/Users/akramghaleb/WebProjects/akramdevx/InvoiceKit`,
   - Inventoried entire InvoiceKit codebase (`app/`, `database/`, `routes/`, `resources/views/`, `lang/en/`, `lang/ar/`, `tests/`).
   - Verified SareeBill scaffold, `laravel-rust` 0.5.0 docs, PostgreSQL test runner (`cargo test` green).
   - Verified Rust `1.100.1` and Node `v22.23.5` toolchains.
-- [ ] **Phase 1 — Database Schema & Domain Core**
+- [x] **Phase 1 — Database Schema & Domain Core**
   - Migrations: `users.is_owner`, `settings`, `customers`, `products`, `invoices`, `invoice_items`, `payments`, `roles`, `model_has_roles`.
-  - Exact integer arithmetic (`src/services/money.rs`, `src/services/calculator.rs`) with `i128` intermediate math matching PHP `bcmath`.
+  - Exact integer arithmetic (`src/billing/money.rs`, `src/billing/calculator.rs`) with `i128` intermediate math matching PHP `bcmath`.
   - Models (`src/models/`): `User`, `Setting`, `Customer`, `Product`, `Invoice`, `InvoiceItem`, `Payment`, `Role`.
-  - Billing transactional actions (`src/services/billing.rs`): `save`, `duplicate`, `cancel`, `pay`, `reverse` with `FOR UPDATE` locking, idempotency tokens, optimistic revision check, and immutable issued invoices/payments.
-  - Reporting & CSV export (`src/services/report.rs`) with UTF-8 BOM and formula-injection escaping.
-  - Translations (`src/i18n.rs`) covering full `en` and `ar` strings from InvoiceKit.
+  - Billing transactional actions (`src/billing/actions.rs`): `save`, `duplicate`, `cancel`, `pay`, `reverse` with `FOR UPDATE` locking, idempotency tokens, optimistic revision check, and immutable issued invoices/payments.
+  - Reporting & CSV export (`src/billing/report.rs`) with UTF-8 BOM and formula-injection escaping.
+  - Translations (`lang/ar.json` using `laravel::lang::get!`) covering full `en` and `ar` strings from InvoiceKit.
 - [ ] **Phase 2 — Authentication, Authorization & Console Commands**
   - Session login/logout & profile management (`src/http/handlers/auth.rs`).
   - Owner authorization middleware & policies (`is_owner`).

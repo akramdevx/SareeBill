@@ -27,11 +27,11 @@ impl Kind {
 
     fn key(self) -> &'static str {
         match self {
-            Kind::Sales => "reports.sales",
-            Kind::Paid => "reports.paid",
-            Kind::Open => "reports.open",
-            Kind::Balances => "reports.balances",
-            Kind::Payments => "reports.payments",
+            Kind::Sales => "Sales",
+            Kind::Paid => "Paid invoices",
+            Kind::Open => "Unpaid invoices",
+            Kind::Balances => "Customer balances",
+            Kind::Payments => "Payment history",
         }
     }
 }
@@ -45,8 +45,8 @@ pub struct Balance {
 }
 
 enum Record {
-    Invoice(Invoice),
-    Payment(Payment),
+    Invoice(Box<Invoice>),
+    Payment(Box<Payment>),
     Balance(Balance),
 }
 
@@ -64,22 +64,22 @@ impl Report {
 
     pub fn headings(&self) -> Vec<String> {
         let keys: &[&str] = match self.kind {
-            Kind::Balances => &["billing.customer", "catalog.balance"],
+            Kind::Balances => &["Customer", "Outstanding balance"],
             Kind::Payments => &[
-                "billing.number",
-                "billing.date",
-                "billing.method",
-                "billing.reference",
-                "billing.amount",
-                "billing.status",
+                "Invoice number",
+                "Payment date",
+                "Payment method",
+                "Reference",
+                "Amount",
+                "Status",
             ],
             _ => &[
-                "billing.number",
-                "billing.customer",
-                "billing.issue_date",
-                "billing.status",
-                "billing.total",
-                "billing.balance",
+                "Invoice number",
+                "Customer",
+                "Issue date",
+                "Status",
+                "Total",
+                "Balance due",
             ],
         };
 
@@ -101,8 +101,8 @@ impl Report {
                 .payments()
                 .paginate(PER_PAGE)
                 .await?
-                .map(Record::Payment),
-            _ => self.invoices().paginate(PER_PAGE).await?.map(Record::Invoice),
+                .map(|p| Record::Payment(Box::new(p))),
+            _ => self.invoices().paginate(PER_PAGE).await?.map(|i| Record::Invoice(Box::new(i))),
         }
         .with_query_string()
         .map(|record| self.cells(&record, &settings, today, true)))
@@ -114,8 +114,8 @@ impl Report {
         let settings = Setting::current().await?;
         let records: Vec<Record> = match self.kind {
             Kind::Balances => self.balances().get::<Balance>().await?.into_iter().map(Record::Balance).collect(),
-            Kind::Payments => self.payments().get().await?.into_iter().map(Record::Payment).collect(),
-            _ => self.invoices().get().await?.into_iter().map(Record::Invoice).collect(),
+            Kind::Payments => self.payments().get().await?.into_iter().map(|p| Record::Payment(Box::new(p))).collect(),
+            _ => self.invoices().get().await?.into_iter().map(|i| Record::Invoice(Box::new(i))).collect(),
         };
 
         Ok(records
@@ -133,19 +133,19 @@ impl Report {
                 balance
                     .customer_name
                     .clone()
-                    .unwrap_or_else(|| text("billing.walk_in")),
+                    .unwrap_or_else(|| text("Walk-in customer")),
                 money(balance.outstanding),
             ],
             Record::Payment(payment) => vec![
                 payment.invoice.number.clone().unwrap_or_default(),
                 payment.date.to_string(),
-                text(&format!("billing.methods.{}", payment.method)),
+                text(method_label(&payment.method)),
                 payment.reference.clone().unwrap_or_default(),
                 money(payment.amount),
                 text(if payment.reversed_at.is_some() {
-                    "billing.reversed"
+                    "Reversed"
                 } else {
-                    "billing.paid"
+                    "Paid"
                 }),
             ],
             Record::Invoice(invoice) => {
@@ -157,9 +157,9 @@ impl Report {
                         .buyer
                         .as_ref()
                         .map(|buyer| buyer.name.clone())
-                        .unwrap_or_else(|| text("billing.walk_in")),
+                        .unwrap_or_else(|| text("Walk-in customer")),
                     invoice.issue_date.to_string(),
-                    text(&format!("billing.statuses.{}", invoice.status(paid, today).key())),
+                    text(status_label(invoice.status(paid, today).key())),
                     money(invoice.total),
                     money(invoice.balance(paid)),
                 ]
@@ -212,6 +212,27 @@ impl Report {
             .group_by(["invoices.customer_id", "customers.name"])
             .having(db::raw!("sum(invoices.total - coalesce(receipts.collected, 0)) > 0"))
             .order_by("invoices.customer_id")
+    }
+}
+
+fn method_label(method: &str) -> &'static str {
+    match method {
+        "cash" => "Cash",
+        "card" => "Card",
+        "bank" => "Bank transfer",
+        _ => "Other",
+    }
+}
+
+fn status_label(status: &str) -> &'static str {
+    match status {
+        "draft" => "Draft",
+        "unpaid" => "Unpaid",
+        "partial" => "Partially paid",
+        "paid" => "Paid",
+        "overdue" => "Overdue",
+        "cancelled" => "Cancelled",
+        _ => "Draft",
     }
 }
 
