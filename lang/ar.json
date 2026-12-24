@@ -167,6 +167,8 @@
     "No matching records": "لا توجد سجلات مطابقة",
     "Leave dates blank for all dates. Invoice filters use issue date; payments use payment date. Balances are current.": "اترك التاريخين فارغين لعرض الكل. تُصفى الفواتير بتاريخ الإصدار والدفعات بتاريخ الدفع. الأرصدة حالية.",
     "Report": "التقرير",
+    "Exchange rate": "سعر الصرف",
+    "Converted total": "الإجمالي الموحّد",
     "Previous": "السابق",
     "Next": "التالي",
     "Saved.": "تم الحفظ بنجاح.",

@@ -241,6 +241,12 @@ export default function ReportsIndex({
                                                 <td className="px-4 py-3 tabular-nums">
                                                     {totals.by_currency[0].balance_formatted}
                                                 </td>
+                                                <td className="px-4 py-3" />
+                                                <td className="px-4 py-3 tabular-nums text-teal-700 dark:text-teal-300">
+                                                    {totals.converted
+                                                        ? totals.converted.total_formatted
+                                                        : totals.by_currency[0].total_formatted}
+                                                </td>
                                             </>
                                         )}
                                     </tr>

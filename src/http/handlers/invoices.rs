@@ -401,6 +401,7 @@ async fn product_options(default_currency: &str, format: &str) -> laravel::Resul
             serde_json::json!({
                 "id": product.id,
                 "name": product.name,
+                "sku": product.sku,
                 "unit": product.unit,
                 "type": product.kind,
                 "price": product.price,

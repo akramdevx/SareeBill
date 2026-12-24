@@ -8,6 +8,7 @@ pub mod invoices;
 pub mod locale;
 pub mod payments;
 pub mod products;
+pub mod quick_create;
 pub mod reports;
 pub mod roles;
 pub mod search;

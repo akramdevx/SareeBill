@@ -7,7 +7,68 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use super::money;
-use crate::models::{Currency, Invoice, Payment, Setting};
+use crate::models::{Currency, ExchangeRate, Invoice, Payment, Setting};
+
+struct RateBook {
+    default_currency: String,
+    default_precision: u32,
+    live_rates: HashMap<String, f64>,
+    history: Vec<ExchangeRate>,
+}
+
+impl RateBook {
+    async fn load(default_currency: &str) -> laravel::Result<Self> {
+        let currencies = Currency::query().get().await?;
+        let live_rates: HashMap<String, f64> = currencies
+            .iter()
+            .map(|c| (c.code.clone(), c.exchange_rate))
+            .collect();
+        let default_precision = currencies
+            .iter()
+            .find(|c| c.code == default_currency)
+            .map(|c| c.precision as u32)
+            .unwrap_or_else(|| money::precision(default_currency));
+        let history = ExchangeRate::query()
+            .order_by(ExchangeRate::effective_date)
+            .order_by(ExchangeRate::id)
+            .get()
+            .await?;
+
+        Ok(Self {
+            default_currency: default_currency.to_owned(),
+            default_precision,
+            live_rates,
+            history,
+        })
+    }
+
+    /// Resolves the exchange rate for `1 unit of from` in `default_currency` as of `date`.
+    fn rate_on(&self, from: &str, date: Date, invoice_snapshot: f64) -> f64 {
+        if from == self.default_currency {
+            return 1.0;
+        }
+        // Prefer the latest historical rate effective on or before `date`.
+        for row in self.history.iter().rev() {
+            if row.effective_date <= date {
+                if row.from_currency == from && row.to_currency == self.default_currency && row.rate > 0.0 {
+                    return row.rate;
+                }
+                if row.from_currency == self.default_currency && row.to_currency == from && row.rate > 0.0 {
+                    return 1.0 / row.rate;
+                }
+            }
+        }
+        if invoice_snapshot.is_finite() && invoice_snapshot > 0.0 && invoice_snapshot != 1.0 {
+            return invoice_snapshot;
+        }
+        self.live_rates.get(from).copied().unwrap_or(1.0)
+    }
+}
+
+fn format_rate(rate: f64) -> String {
+    let text = format!("{rate:.6}");
+    text.trim_end_matches('0').trim_end_matches('.').to_owned()
+}
 
 /// How many rows a report page shows.
 pub const PER_PAGE: u64 = 25;
@@ -81,31 +142,27 @@ impl Report {
     /// Computes totals across ALL matching records (not just the current page), grouped by currency.
     pub async fn totals(&self) -> laravel::Result<ReportTotals> {
         let settings = Setting::current().await?;
-        let currencies = Currency::query().get().await?;
-        let rate_map: HashMap<String, f64> = currencies
-            .iter()
-            .map(|c| (c.code.clone(), c.exchange_rate))
-            .collect();
-        let prec_map: HashMap<String, u32> = currencies
-            .iter()
-            .map(|c| (c.code.clone(), c.precision as u32))
-            .collect();
-        let default_prec = prec_map
-            .get(&settings.currency)
-            .copied()
-            .unwrap_or_else(|| money::precision(&settings.currency));
+        let rates = RateBook::load(&settings.currency).await?;
+        let default_prec = rates.default_precision;
 
         // BTreeMap<currency, (precision, count, total_minor, balance_minor)>
         let mut buckets: BTreeMap<String, (u32, usize, i64, i64)> = BTreeMap::new();
+        let mut conv_count = 0usize;
+        let mut conv_total = 0i64;
+        let mut conv_balance = 0i64;
 
         match self.kind {
             Kind::Balances => {
                 for row in self.balances().get::<Balance>().await? {
+                    let prec = row.precision as u32;
+                    let rate = rates.rate_on(&row.currency, laravel::time::today(), 0.0);
                     let entry = buckets
                         .entry(row.currency.clone())
-                        .or_insert((row.precision as u32, 0, 0, 0));
+                        .or_insert((prec, 0, 0, 0));
                     entry.1 += 1;
                     entry.3 += row.outstanding;
+                    conv_count += 1;
+                    conv_balance += money::convert_minor(row.outstanding, prec, default_prec, rate).unwrap_or(0);
                 }
             }
             Kind::Payments => {
@@ -115,58 +172,56 @@ impl Report {
                     }
                     let code = payment.invoice.currency.clone();
                     let prec = payment.invoice.precision as u32;
+                    let rate = rates.rate_on(&code, payment.date, payment.invoice.exchange_rate);
                     let entry = buckets.entry(code).or_insert((prec, 0, 0, 0));
                     entry.1 += 1;
                     entry.2 += payment.amount;
+                    conv_count += 1;
+                    conv_total += money::convert_minor(payment.amount, prec, default_prec, rate).unwrap_or(0);
                 }
             }
             _ => {
                 for invoice in self.invoices().get().await? {
                     let paid = invoice.collected();
+                    let balance = invoice.balance(paid);
+                    let prec = invoice.precision as u32;
+                    let rate = rates.rate_on(&invoice.currency, invoice.issue_date, invoice.exchange_rate);
                     let entry = buckets
                         .entry(invoice.currency.clone())
-                        .or_insert((invoice.precision as u32, 0, 0, 0));
+                        .or_insert((prec, 0, 0, 0));
                     entry.1 += 1;
                     entry.2 += invoice.total;
-                    entry.3 += invoice.balance(paid);
+                    entry.3 += balance;
+                    conv_count += 1;
+                    conv_total += money::convert_minor(invoice.total, prec, default_prec, rate).unwrap_or(0);
+                    conv_balance += money::convert_minor(balance, prec, default_prec, rate).unwrap_or(0);
                 }
             }
         }
 
-        let mut conv_count = 0usize;
-        let mut conv_total = 0i64;
-        let mut conv_balance = 0i64;
-
         let by_currency: Vec<CurrencyTotal> = buckets
             .into_iter()
-            .map(|(code, (prec, count, total, balance))| {
-                let rate = rate_map.get(&code).copied().unwrap_or(1.0);
-                conv_count += count;
-                conv_total += money::convert_minor(total, prec, default_prec, rate).unwrap_or(0);
-                conv_balance += money::convert_minor(balance, prec, default_prec, rate).unwrap_or(0);
-
-                CurrencyTotal {
-                    total_formatted: money::format_with_precision(
-                        total,
-                        &code,
-                        prec,
-                        &settings.format,
-                        true,
-                    ),
-                    balance_formatted: money::format_with_precision(
-                        balance,
-                        &code,
-                        prec,
-                        &settings.format,
-                        true,
-                    ),
-                    currency: code,
-                    count,
-                }
+            .map(|(code, (prec, count, total, balance))| CurrencyTotal {
+                total_formatted: money::format_with_precision(
+                    total,
+                    &code,
+                    prec,
+                    &settings.format,
+                    true,
+                ),
+                balance_formatted: money::format_with_precision(
+                    balance,
+                    &code,
+                    prec,
+                    &settings.format,
+                    true,
+                ),
+                currency: code,
+                count,
             })
             .collect();
 
-        let converted = if by_currency.len() > 1 {
+        let converted = if !by_currency.is_empty() && (by_currency.len() > 1 || by_currency[0].currency != settings.currency) {
             Some(CurrencyTotal {
                 currency: settings.currency.clone(),
                 count: conv_count,
@@ -217,6 +272,8 @@ impl Report {
                 "Status",
                 "Total",
                 "Balance due",
+                "Exchange rate",
+                "Converted total",
             ],
         };
 
@@ -227,6 +284,7 @@ impl Report {
     pub async fn page(&self) -> laravel::Result<Paginator<Vec<String>>> {
         let today = laravel::time::today();
         let settings = Setting::current().await?;
+        let rates = RateBook::load(&settings.currency).await?;
 
         Ok(match self.kind {
             Kind::Balances => self
@@ -246,13 +304,14 @@ impl Report {
                 .map(|i| Record::Invoice(Box::new(i))),
         }
         .with_query_string()
-        .map(|record| self.cells(&record, &settings, today, true)))
+        .map(|record| self.cells(&record, &settings, &rates, today, true)))
     }
 
     /// Every row, ungrouped and safe to open in a spreadsheet.
     pub async fn rows(&self) -> laravel::Result<Vec<Vec<String>>> {
         let today = laravel::time::today();
         let settings = Setting::current().await?;
+        let rates = RateBook::load(&settings.currency).await?;
         let records: Vec<Record> = match self.kind {
             Kind::Balances => self
                 .balances()
@@ -279,11 +338,11 @@ impl Report {
 
         Ok(records
             .iter()
-            .map(|record| self.cells(record, &settings, today, false))
+            .map(|record| self.cells(record, &settings, &rates, today, false))
             .collect())
     }
 
-    fn cells(&self, record: &Record, settings: &Setting, today: Date, grouped: bool) -> Vec<String> {
+    fn cells(&self, record: &Record, settings: &Setting, rates: &RateBook, today: Date, grouped: bool) -> Vec<String> {
         let text = |key: &str| laravel::lang::get!(key);
 
         match record {
@@ -331,6 +390,28 @@ impl Report {
                     )
                 };
 
+                let rate = rates.rate_on(&invoice.currency, invoice.issue_date, invoice.exchange_rate);
+                let inv_prec = invoice.precision as u32;
+                let converted_total = money::convert_minor(
+                    invoice.total,
+                    inv_prec,
+                    rates.default_precision,
+                    rate,
+                )
+                .unwrap_or(invoice.total);
+                let converted_formatted = money::format_with_precision(
+                    converted_total,
+                    &rates.default_currency,
+                    rates.default_precision,
+                    &settings.format,
+                    grouped,
+                );
+                let rate_label = if invoice.currency == rates.default_currency {
+                    "1".to_owned()
+                } else {
+                    format_rate(rate)
+                };
+
                 vec![
                     invoice.number.clone().unwrap_or_default(),
                     invoice
@@ -342,6 +423,8 @@ impl Report {
                     text(status_label(invoice.status(paid, today).key())),
                     fmt(invoice.total),
                     fmt(invoice.balance(paid)),
+                    rate_label,
+                    converted_formatted,
                 ]
             }
         }

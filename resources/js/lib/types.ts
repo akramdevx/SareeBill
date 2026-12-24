@@ -66,6 +66,7 @@ export interface CurrencyOption {
 export interface ProductOption {
     id: number;
     name: string;
+    sku?: string | null;
     unit: string;
     type: 'product' | 'service';
     price: number;

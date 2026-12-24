@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     auth, currencies, customers, dashboard, exchange_rates, invoice_actions, invoices, locale,
-    payments, products, reports, roles, search, settings, users,
+    payments, products, quick_create, reports, roles, search, settings, users,
 };
 use crate::http::middleware::ensure_owner;
 
@@ -32,6 +32,7 @@ pub fn routes(route: &mut Router) {
         route.get("/customers", customers::index);
         route.get("/customers/create", customers::create);
         route.post("/customers", customers::store);
+        route.post("/customers/quick", quick_create::customer);
         route.get("/customers/{customer}/edit", customers::edit);
         route.put("/customers/{customer}", customers::update);
 
@@ -39,6 +40,7 @@ pub fn routes(route: &mut Router) {
         route.get("/products", products::index);
         route.get("/products/create", products::create);
         route.post("/products", products::store);
+        route.post("/products/quick", quick_create::product);
         route.get("/products/{product}/edit", products::edit);
         route.put("/products/{product}", products::update);
 

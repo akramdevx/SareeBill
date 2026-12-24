@@ -1,8 +1,15 @@
 import { useForm } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 
-import { Button, Card, Field, Input, LinkButton, Select, Textarea } from '@/components/ui';
+import { SearchableSelect } from '@/components/SearchableSelect';
+import { Button, Card, Field, Input, LinkButton, Modal, Select, Textarea } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { CurrencyOption, CustomerOption, ProductOption } from '@/lib/types';
+
+function xsrfToken(): string {
+    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
 
 export interface InvoiceLineForm {
     product_id: number | null;
@@ -46,8 +53,8 @@ export function InvoiceForm({
     format,
     precision: initialPrecision,
     currencies,
-    customers,
-    products,
+    customers: initialCustomers,
+    products: initialProducts,
 }: {
     initial: InvoiceFormValues;
     submitUrl: string;
@@ -65,6 +72,140 @@ export function InvoiceForm({
     const selectedCurrencyOpt = currencies?.find((c) => c.code === activeCurrency);
     const currency = activeCurrency;
     const precision = selectedCurrencyOpt?.precision ?? initialPrecision;
+
+    const [customers, setCustomers] = useState<CustomerOption[]>(initialCustomers);
+    const [products, setProducts] = useState<ProductOption[]>(initialProducts);
+
+    // Quick-add Customer modal state
+    const [custModalOpen, setCustModalOpen] = useState(false);
+    const [custSaving, setCustSaving] = useState(false);
+    const [custError, setCustError] = useState('');
+    const [newCust, setNewCust] = useState({ name: '', phone: '', email: '' });
+
+    // Quick-add Product modal state
+    const [prodModalOpen, setProdModalOpen] = useState(false);
+    const [prodTargetLine, setProdTargetLine] = useState<number>(0);
+    const [prodSaving, setProdSaving] = useState(false);
+    const [prodError, setProdError] = useState('');
+    const [newProd, setNewProd] = useState({
+        name: '',
+        sku: '',
+        type: 'product' as 'product' | 'service',
+        unit: 'pc',
+        currency: activeCurrency,
+        price: '0',
+    });
+
+    const customerOptions = useMemo(
+        () =>
+            customers.map((c) => ({
+                value: String(c.id),
+                label: c.name,
+                sublabel: c.phone ?? undefined,
+                searchText: `${c.email ?? ''} ${c.phone ?? ''} ${c.tax_id ?? ''}`,
+            })),
+        [customers],
+    );
+
+    const productOptions = useMemo(
+        () =>
+            products.map((p) => ({
+                value: String(p.id),
+                label: p.name,
+                sublabel: p.price_formatted,
+                searchText: `${p.sku ?? ''} ${p.unit} ${p.currency ?? ''}`,
+            })),
+        [products],
+    );
+
+    const openQuickCustomer = (seedName: string) => {
+        setNewCust({ name: seedName, phone: '', email: '' });
+        setCustError('');
+        setCustModalOpen(true);
+    };
+
+    const submitQuickCustomer = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newCust.name.trim()) return;
+        setCustSaving(true);
+        setCustError('');
+        try {
+            const res = await fetch('/customers/quick', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'content-type': 'application/json',
+                    accept: 'application/json',
+                    'x-xsrf-token': xsrfToken(),
+                },
+                body: JSON.stringify(newCust),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                setCustError(data.message ?? Object.values(data.errors ?? {})[0] ?? 'Error');
+                return;
+            }
+            setCustomers((prev) => [data, ...prev]);
+            form.setData('customer_id', String(data.id));
+            setCustModalOpen(false);
+        } catch {
+            setCustError('Network error');
+        } finally {
+            setCustSaving(false);
+        }
+    };
+
+    const openQuickProduct = (lineIndex: number, seedName: string) => {
+        setProdTargetLine(lineIndex);
+        setNewProd({
+            name: seedName,
+            sku: '',
+            type: 'product',
+            unit: 'pc',
+            currency: activeCurrency,
+            price: '0',
+        });
+        setProdError('');
+        setProdModalOpen(true);
+    };
+
+    const submitQuickProduct = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newProd.name.trim()) return;
+        setProdSaving(true);
+        setProdError('');
+        try {
+            const res = await fetch('/products/quick', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'content-type': 'application/json',
+                    accept: 'application/json',
+                    'x-xsrf-token': xsrfToken(),
+                },
+                body: JSON.stringify(newProd),
+            });
+            const data: ProductOption & { message?: string; errors?: Record<string, string[]> } =
+                await res.json();
+            if (!res.ok) {
+                const firstErr = data.errors ? Object.values(data.errors)[0]?.[0] : undefined;
+                setProdError(firstErr ?? data.message ?? 'Error');
+                return;
+            }
+            setProducts((prev) => [data, ...prev]);
+            updateLine(prodTargetLine, {
+                product_id: data.id,
+                description: data.name,
+                unit: data.unit,
+                price: data.price_decimal,
+            });
+            setProdModalOpen(false);
+        } catch {
+            setProdError('Network error');
+        } finally {
+            setProdSaving(false);
+        }
+    };
 
     const subtotal = form.data.items.reduce(
         (sum, item) => sum + toNumber(item.quantity) * toNumber(item.price),
@@ -130,6 +271,7 @@ export function InvoiceForm({
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
+        <>
         <form
             onSubmit={(e) => {
                 e.preventDefault();
@@ -146,17 +288,19 @@ export function InvoiceForm({
             <Card className="p-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <Field label={t('Customer')} error={errors.customer_id}>
-                        <Select
+                        <SearchableSelect
                             value={form.data.customer_id}
-                            onChange={(e) => form.setData('customer_id', e.target.value)}
-                        >
-                            <option value="">{t('Walk-in customer')}</option>
-                            {customers.map((customer) => (
-                                <option key={customer.id} value={customer.id}>
-                                    {customer.name}
-                                </option>
-                            ))}
-                        </Select>
+                            options={customerOptions}
+                            onChange={(val) => form.setData('customer_id', val)}
+                            placeholder={t('Walk-in customer')}
+                            searchPlaceholder={t('Search customer...')}
+                            emptyLabel={t('No matching customers.')}
+                            clearLabel={t('Clear')}
+                            quickAddLabel={(q) =>
+                                q ? `${t('Add')} «${q}»` : t('Add new customer')
+                            }
+                            onQuickAdd={openQuickCustomer}
+                        />
                     </Field>
                     <Field label={t('Currency')} error={errors.currency}>
                         <Select
@@ -218,17 +362,19 @@ export function InvoiceForm({
                                         label={t('Select product')}
                                         className="md:col-span-3"
                                     >
-                                        <Select
+                                        <SearchableSelect
                                             value={line.product_id ? String(line.product_id) : ''}
-                                            onChange={(e) => selectProduct(index, e.target.value)}
-                                        >
-                                            <option value="">{t('None')}</option>
-                                            {products.map((product) => (
-                                                <option key={product.id} value={product.id}>
-                                                    {product.name} ({product.price_formatted})
-                                                </option>
-                                            ))}
-                                        </Select>
+                                            options={productOptions}
+                                            onChange={(val) => selectProduct(index, val)}
+                                            placeholder={t('None')}
+                                            searchPlaceholder={t('Search product...')}
+                                            emptyLabel={t('No matching products.')}
+                                            clearLabel={t('Clear')}
+                                            quickAddLabel={(q) =>
+                                                q ? `${t('Add')} «${q}»` : t('Add new product')
+                                            }
+                                            onQuickAdd={(seed) => openQuickProduct(index, seed)}
+                                        />
                                     </Field>
                                     <Field
                                         label={t('Description')}
@@ -400,5 +546,156 @@ export function InvoiceForm({
                 </Card>
             </div>
         </form>
+
+        <Modal
+            open={custModalOpen}
+            title={t('Quick add customer')}
+            onClose={() => setCustModalOpen(false)}
+        >
+            <form onSubmit={submitQuickCustomer} className="space-y-4">
+                {custError && (
+                    <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                        {custError}
+                    </p>
+                )}
+                <Field label={t('Name')}>
+                    <Input
+                        value={newCust.name}
+                        onChange={(e) => setNewCust((prev) => ({ ...prev, name: e.target.value }))}
+                        required
+                        autoFocus
+                    />
+                </Field>
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={t('Phone')}>
+                        <Input
+                            value={newCust.phone}
+                            onChange={(e) =>
+                                setNewCust((prev) => ({ ...prev, phone: e.target.value }))
+                            }
+                        />
+                    </Field>
+                    <Field label={t('Email')}>
+                        <Input
+                            type="email"
+                            value={newCust.email}
+                            onChange={(e) =>
+                                setNewCust((prev) => ({ ...prev, email: e.target.value }))
+                            }
+                        />
+                    </Field>
+                </div>
+                <div className="flex justify-end gap-2">
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setCustModalOpen(false)}
+                    >
+                        {t('Cancel')}
+                    </Button>
+                    <Button type="submit" disabled={custSaving}>
+                        {custSaving ? t('Saving...') : t('Save')}
+                    </Button>
+                </div>
+            </form>
+        </Modal>
+
+        <Modal
+            open={prodModalOpen}
+            title={t('Quick add product')}
+            onClose={() => setProdModalOpen(false)}
+        >
+            <form onSubmit={submitQuickProduct} className="space-y-4">
+                {prodError && (
+                    <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                        {prodError}
+                    </p>
+                )}
+                <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={t('Name')}>
+                        <Input
+                            value={newProd.name}
+                            onChange={(e) =>
+                                setNewProd((prev) => ({ ...prev, name: e.target.value }))
+                            }
+                            required
+                            autoFocus
+                        />
+                    </Field>
+                    <Field label={t('SKU')}>
+                        <Input
+                            value={newProd.sku}
+                            onChange={(e) =>
+                                setNewProd((prev) => ({ ...prev, sku: e.target.value }))
+                            }
+                        />
+                    </Field>
+                    <Field label={t('Type')}>
+                        <Select
+                            value={newProd.type}
+                            onChange={(e) =>
+                                setNewProd((prev) => ({
+                                    ...prev,
+                                    type: e.target.value as 'product' | 'service',
+                                }))
+                            }
+                        >
+                            <option value="product">{t('Product')}</option>
+                            <option value="service">{t('Service')}</option>
+                        </Select>
+                    </Field>
+                    <Field label={t('Unit')}>
+                        <Input
+                            value={newProd.unit}
+                            onChange={(e) =>
+                                setNewProd((prev) => ({ ...prev, unit: e.target.value }))
+                            }
+                            required
+                        />
+                    </Field>
+                    <Field label={t('Currency')}>
+                        <Select
+                            value={newProd.currency}
+                            onChange={(e) =>
+                                setNewProd((prev) => ({ ...prev, currency: e.target.value }))
+                            }
+                        >
+                            {currencies && currencies.length > 0 ? (
+                                currencies.map((c) => (
+                                    <option key={c.code} value={c.code}>
+                                        {c.code} — {c.symbol}
+                                    </option>
+                                ))
+                            ) : (
+                                <option value={currency}>{currency}</option>
+                            )}
+                        </Select>
+                    </Field>
+                    <Field label={`${t('Price')} (${newProd.currency})`}>
+                        <Input
+                            inputMode="decimal"
+                            value={newProd.price}
+                            onChange={(e) =>
+                                setNewProd((prev) => ({ ...prev, price: e.target.value }))
+                            }
+                            required
+                        />
+                    </Field>
+                </div>
+                <div className="flex justify-end gap-2">
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => setProdModalOpen(false)}
+                    >
+                        {t('Cancel')}
+                    </Button>
+                    <Button type="submit" disabled={prodSaving}>
+                        {prodSaving ? t('Saving...') : t('Save')}
+                    </Button>
+                </div>
+            </form>
+        </Modal>
+        </>
     );
 }
