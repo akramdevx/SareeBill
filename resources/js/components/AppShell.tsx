@@ -525,7 +525,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {props.status && (
                         <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-teal-200/80 bg-teal-50 px-4 py-3 text-sm font-medium text-teal-800 shadow-2xs dark:border-teal-800/70 dark:bg-teal-950/50 dark:text-teal-200">
                             <CheckCircleIcon className="h-4 w-4 shrink-0 text-teal-600 dark:text-teal-400" />
-                            <span>{props.status}</span>
+                            <span>{t(props.status)}</span>
                         </div>
                     )}
                     {children}
