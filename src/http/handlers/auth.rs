@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::Limit;
 use laravel::validation::invalid;
 
-use crate::http::handlers::welcome;
+use crate::http::handlers::dashboard;
 use crate::models::User;
 
 #[laravel::input]
@@ -52,7 +52,7 @@ pub async fn login(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<Redi
         .throttle(Limit::per_minute(5))
         .await?;
 
-    Ok(Redirect::intended(welcome::show, ()))
+    Ok(Redirect::intended(dashboard::show, ()))
 }
 
 pub async fn logout(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {

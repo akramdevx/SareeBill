@@ -2,6 +2,7 @@
 //! ledger consistent, and the reports.
 pub mod actions;
 pub mod calculator;
+pub mod document;
 pub mod money;
 pub mod report;
 

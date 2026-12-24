@@ -1,3 +1,12 @@
 pub mod auth;
+pub mod customers;
+pub mod dashboard;
+pub mod invoice_actions;
+pub mod invoices;
 pub mod locale;
+pub mod payments;
+pub mod products;
+pub mod reports;
+pub mod settings;
+pub mod users;
 pub mod welcome;

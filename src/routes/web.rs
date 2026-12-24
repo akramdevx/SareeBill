@@ -1,10 +1,14 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
+use laravel::http::middleware::Throttle;
 
-use crate::http::handlers::{auth, locale, welcome};
+use crate::http::handlers::{
+    auth, customers, dashboard, invoice_actions, invoices, locale, payments, products, reports,
+    settings, users,
+};
+use crate::http::middleware::ensure_owner;
 
 pub fn routes(route: &mut Router) {
-    route.get("/", welcome::show);
     route.post("/locale", locale::store);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
@@ -17,6 +21,62 @@ pub fn routes(route: &mut Router) {
         route.get("/profile", auth::show_profile);
         route.put("/profile", auth::update_profile);
         route.put("/profile/password", auth::update_password);
+    });
+
+    route.middleware((Authenticate, ensure_owner)).group(|route| {
+        route.get("/", dashboard::show);
+        route.redirect("/dashboard", "/");
+
+        // Customers
+        route.get("/customers", customers::index);
+        route.get("/customers/create", customers::create);
+        route.post("/customers", customers::store);
+        route.get("/customers/{customer}/edit", customers::edit);
+        route.put("/customers/{customer}", customers::update);
+
+        // Products & Services
+        route.get("/products", products::index);
+        route.get("/products/create", products::create);
+        route.post("/products", products::store);
+        route.get("/products/{product}/edit", products::edit);
+        route.put("/products/{product}", products::update);
+
+        // Invoices
+        route.get("/invoices", invoices::index);
+        route.get("/invoices/create", invoices::create);
+        route.post("/invoices", invoices::store);
+        route.get("/invoices/{invoice}", invoices::show);
+        route.get("/invoices/{invoice}/edit", invoices::edit);
+        route.put("/invoices/{invoice}", invoices::update);
+
+        // Invoice lifecycle actions & document rendering
+        route.post("/invoices/{invoice}/issue", invoice_actions::issue);
+        route.post("/invoices/{invoice}/duplicate", invoice_actions::duplicate);
+        route.post("/invoices/{invoice}/cancel", invoice_actions::cancel);
+        route.post("/invoices/{invoice}/payments", invoice_actions::pay);
+        route.get("/invoices/{invoice}/preview", invoice_actions::preview);
+        route.get("/invoices/{invoice}/pdf", invoice_actions::pdf)
+            .middleware(Throttle::per_minute(12));
+
+        // Payments
+        route.get("/payments", payments::index);
+        route.post("/payments/{payment}/reverse", payments::reverse);
+
+        // Reports
+        route.get("/reports", reports::index);
+        route.get("/reports.csv", reports::csv);
+
+        // Users & Roles
+        route.get("/users", users::index);
+        route.get("/users/create", users::create);
+        route.post("/users", users::store);
+        route.get("/users/{user}/edit", users::edit);
+        route.put("/users/{user}", users::update);
+        route.delete("/users/{user}", users::destroy);
+
+        // Settings
+        route.get("/settings", settings::edit);
+        route.put("/settings", settings::update);
     });
 
     route.fallback(async || laravel::abort(404));

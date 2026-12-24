@@ -21,7 +21,7 @@ Migrating **InvoiceKit** (`/Users/akramghaleb/WebProjects/akramdevx/InvoiceKit`,
   - `invoice:owner` console command (`src/console/owner.rs`).
   - Locale switching (session for guests, `settings.locale` for authenticated owner).
   - Seeders (`database/seeders/mod.rs`).
-- [ ] **Phase 3 — HTTP Handlers & Routes**
+- [x] **Phase 3 — HTTP Handlers & Routes**
   - Dashboard (KPIs, 14-day sales/collections trend, overdue invoices, recent invoices).
   - Invoices (index with status/customer/search filters, create, store, edit, update, issue, duplicate, cancel, pay, preview, pdf).
   - Customers (index with outstanding balance, create, store, edit, update + invoice history).

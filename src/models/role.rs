@@ -22,6 +22,4 @@ pub struct Role {
 #[join_row(table = "model_has_roles")]
 pub struct UserRole {
     pub model_type: String,
-    pub created_at: Option<Timestamp>,
-    pub updated_at: Option<Timestamp>,
 }
