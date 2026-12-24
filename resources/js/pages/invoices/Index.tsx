@@ -11,6 +11,7 @@ import {
     PageHeader,
     Pagination,
     Select,
+    SortableTh,
     StatusBadge,
 } from '@/components/ui';
 import { useT } from '@/lib/i18n';
@@ -35,7 +36,13 @@ export default function InvoicesIndex({
 }: {
     invoices: Paginator<InvoiceListRow>;
     customers: CustomerOption[];
-    filters: { status: string; customer_id: number | null; search: string };
+    filters: {
+        status: string;
+        customer_id: number | null;
+        search: string;
+        sort: string;
+        dir: string;
+    };
 }) {
     const { t } = useT();
     const [search, setSearch] = useState(filters.search ?? '');
@@ -44,17 +51,29 @@ export default function InvoicesIndex({
         filters.customer_id ? String(filters.customer_id) : '',
     );
 
+    const navigate = (overrides: Record<string, string | undefined> = {}) => {
+        const params: Record<string, string> = {};
+        const nextSearch = overrides.search ?? search;
+        const nextStatus = overrides.status ?? status;
+        const nextCustomer = overrides.customer_id ?? customerId;
+        const nextSort = overrides.sort ?? filters.sort;
+        const nextDir = overrides.dir ?? filters.dir;
+        if (nextSearch) params.search = nextSearch;
+        if (nextStatus) params.status = nextStatus;
+        if (nextCustomer) params.customer_id = nextCustomer;
+        if (nextSort) params.sort = nextSort;
+        if (nextDir) params.dir = nextDir;
+        router.get('/invoices', params, { preserveState: true, preserveScroll: true, replace: true });
+    };
+
     const apply = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get(
-            '/invoices',
-            {
-                ...(search ? { search } : {}),
-                ...(status ? { status } : {}),
-                ...(customerId ? { customer_id: customerId } : {}),
-            },
-            { preserveState: true },
-        );
+        navigate();
+    };
+
+    const handleSort = (column: string) => {
+        const nextDir = filters.sort === column && filters.dir === 'asc' ? 'desc' : 'asc';
+        navigate({ sort: column, dir: nextDir });
     };
 
     const clear = () => {
@@ -117,12 +136,37 @@ export default function InvoicesIndex({
                         <table className="w-full text-start text-sm">
                             <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                                 <tr>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Number')}</th>
+                                    <SortableTh
+                                        label={t('Number')}
+                                        column="number"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
                                     <th className="px-4 py-3 text-start font-medium">{t('Customer')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Issue date')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Due date')}</th>
+                                    <SortableTh
+                                        label={t('Issue date')}
+                                        column="issue_date"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Due date')}
+                                        column="due_date"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
                                     <th className="px-4 py-3 text-start font-medium">{t('Status')}</th>
-                                    <th className="px-4 py-3 text-end font-medium">{t('Total')}</th>
+                                    <SortableTh
+                                        label={t('Total')}
+                                        column="total"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                        align="end"
+                                    />
                                     <th className="px-4 py-3 text-end font-medium">{t('Balance')}</th>
                                     <th className="px-4 py-3 text-end font-medium">{t('Actions')}</th>
                                 </tr>

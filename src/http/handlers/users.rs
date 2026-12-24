@@ -36,12 +36,76 @@ pub struct UpdateUser {
     pub roles: Vec<i64>,
 }
 
-pub async fn index() -> laravel::Result<Page> {
-    let users = User::query()
-        .with(User::roles)
-        .order_by(User::id)
+#[laravel::query]
+pub struct UserFilters {
+    pub search: Option<String>,
+    pub sort: Option<String>,
+    pub dir: Option<String>,
+}
+
+pub async fn index(Query(filters): Query<UserFilters>) -> laravel::Result<Page> {
+    let search = filters
+        .search
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let sort = match filters.sort.as_deref() {
+        Some("name" | "email" | "id") => filters.sort.as_deref().unwrap(),
+        _ => "id",
+    };
+    let dir = match filters.dir.as_deref() {
+        Some("desc") => "desc",
+        _ => "asc",
+    };
+    let asc = dir == "asc";
+
+    let matching_ids: Option<Vec<i64>> = if let Some(term) = search {
+        let pattern = format!("%{term}%");
+        let rows = db::query!(
+            "SELECT u.id FROM users u
+             WHERE u.name ILIKE {pattern}
+                OR u.email ILIKE {pattern}
+                OR EXISTS (
+                    SELECT 1 FROM model_has_roles mr
+                    INNER JOIN roles r ON r.id = mr.role_id
+                    WHERE mr.model_type = {USER_MORPH}
+                      AND mr.model_id = u.id
+                      AND r.name ILIKE {pattern}
+                )"
+        )
+        .select()
+        .await?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in rows {
+            ids.push(row.try_get::<i64>("id")?);
+        }
+        Some(ids)
+    } else {
+        None
+    };
+
+    let mut query = User::query().with(User::roles);
+    if let Some(ids) = matching_ids {
+        if ids.is_empty() {
+            query = query.filter(User::id.eq(-1i64));
+        } else {
+            query = query.filter(User::id.is_in(ids));
+        }
+    }
+
+    let query = match (sort, asc) {
+        ("name", true) => query.order_by(User::name),
+        ("name", false) => query.latest(User::name),
+        ("email", true) => query.order_by(User::email),
+        ("email", false) => query.latest(User::email),
+        (_, true) => query.order_by(User::id),
+        (_, false) => query.latest(User::id),
+    };
+
+    let users = query
         .paginate(25)
         .await?
+        .with_query_string()
         .map(|user| {
             serde_json::json!({
                 "id": user.id,
@@ -55,7 +119,17 @@ pub async fn index() -> laravel::Result<Page> {
             })
         });
 
-    Ok(inertia::render("users/Index", props! { users => users }))
+    Ok(inertia::render(
+        "users/Index",
+        props! {
+            users => users,
+            filters => serde_json::json!({
+                "search": search.unwrap_or_default(),
+                "sort": sort,
+                "dir": dir,
+            }),
+        },
+    ))
 }
 
 pub async fn create() -> laravel::Result<Page> {

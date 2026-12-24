@@ -11,6 +11,7 @@ import {
     PageHeader,
     Pagination,
     Select,
+    SortableTh,
 } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { Paginator } from '@/lib/types';
@@ -30,7 +31,7 @@ export default function ProductsIndex({
     filters,
 }: {
     products: Paginator<ProductRow>;
-    filters: { search: string; type: string; active: boolean | null };
+    filters: { search: string; type: string; active: boolean | null; sort: string; dir: string };
 }) {
     const { t } = useT();
     const [search, setSearch] = useState(filters.search ?? '');
@@ -39,17 +40,29 @@ export default function ProductsIndex({
         filters.active === true ? 'true' : filters.active === false ? 'false' : '',
     );
 
+    const navigate = (overrides: Record<string, string | undefined> = {}) => {
+        const params: Record<string, string> = {};
+        const nextSearch = overrides.search ?? search;
+        const nextType = overrides.type ?? type;
+        const nextActive = overrides.active ?? activeOnly;
+        const nextSort = overrides.sort ?? filters.sort;
+        const nextDir = overrides.dir ?? filters.dir;
+        if (nextSearch) params.search = nextSearch;
+        if (nextType) params.type = nextType;
+        if (nextActive) params.active = nextActive;
+        if (nextSort) params.sort = nextSort;
+        if (nextDir) params.dir = nextDir;
+        router.get('/products', params, { preserveState: true, preserveScroll: true, replace: true });
+    };
+
     const apply = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get(
-            '/products',
-            {
-                ...(search ? { search } : {}),
-                ...(type ? { type } : {}),
-                ...(activeOnly ? { active: activeOnly } : {}),
-            },
-            { preserveState: true },
-        );
+        navigate();
+    };
+
+    const handleSort = (column: string) => {
+        const nextDir = filters.sort === column && filters.dir === 'asc' ? 'desc' : 'asc';
+        navigate({ sort: column, dir: nextDir });
     };
 
     return (
@@ -107,12 +120,49 @@ export default function ProductsIndex({
                         <table className="w-full text-start text-sm">
                             <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase dark:border-slate-800">
                                 <tr>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Name')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('SKU')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Type')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Unit')}</th>
-                                    <th className="px-4 py-3 text-end font-medium">{t('Price')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Status')}</th>
+                                    <SortableTh
+                                        label={t('Name')}
+                                        column="name"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('SKU')}
+                                        column="sku"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Type')}
+                                        column="type"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Unit')}
+                                        column="unit"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Price')}
+                                        column="price"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                        align="end"
+                                    />
+                                    <SortableTh
+                                        label={t('Status')}
+                                        column="active"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
                                     <th className="px-4 py-3 text-end font-medium">{t('Actions')}</th>
                                 </tr>
                             </thead>

@@ -10,6 +10,7 @@ import {
     LinkButton,
     PageHeader,
     Pagination,
+    SortableTh,
 } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { Paginator } from '@/lib/types';
@@ -28,14 +29,30 @@ export default function CustomersIndex({
     filters,
 }: {
     customers: Paginator<CustomerRow>;
-    filters: { search: string };
+    filters: { search: string; sort: string; dir: string };
 }) {
     const { t } = useT();
     const [search, setSearch] = useState(filters.search ?? '');
 
+    const navigate = (overrides: Record<string, string | undefined> = {}) => {
+        const params: Record<string, string> = {};
+        const nextSearch = overrides.search ?? search;
+        const nextSort = overrides.sort ?? filters.sort;
+        const nextDir = overrides.dir ?? filters.dir;
+        if (nextSearch) params.search = nextSearch;
+        if (nextSort) params.sort = nextSort;
+        if (nextDir) params.dir = nextDir;
+        router.get('/customers', params, { preserveState: true, preserveScroll: true, replace: true });
+    };
+
     const apply = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get('/customers', search ? { search } : {}, { preserveState: true });
+        navigate();
+    };
+
+    const handleSort = (column: string) => {
+        const nextDir = filters.sort === column && filters.dir === 'asc' ? 'desc' : 'asc';
+        navigate({ sort: column, dir: nextDir });
     };
 
     return (
@@ -77,9 +94,27 @@ export default function CustomersIndex({
                         <table className="w-full text-start text-sm">
                             <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400">
                                 <tr>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Name')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Phone')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Email')}</th>
+                                    <SortableTh
+                                        label={t('Name')}
+                                        column="name"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Phone')}
+                                        column="phone"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Email')}
+                                        column="email"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
                                     <th className="px-4 py-3 text-end font-medium">
                                         {t('Outstanding balance')}
                                     </th>

@@ -13,6 +13,8 @@ use crate::models::{Customer, Invoice, Payment, Setting};
 #[laravel::query]
 pub struct CustomerFilters {
     pub search: Option<String>,
+    pub sort: Option<String>,
+    pub dir: Option<String>,
 }
 
 #[laravel::input]
@@ -45,17 +47,59 @@ pub async fn index(Query(filters): Query<CustomerFilters>) -> laravel::Result<Pa
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty());
+    let sort = match filters.sort.as_deref() {
+        Some("name" | "email" | "phone" | "id") => filters.sort.as_deref().unwrap(),
+        _ => "name",
+    };
+    let dir = match filters.dir.as_deref() {
+        Some("desc") => "desc",
+        _ => "asc",
+    };
+    let asc = dir == "asc";
 
-    let customers = Customer::query()
-        .when_some(search, |query, term| {
-            let pattern = format!("%{term}%");
-            query
-                .filter(Customer::name.like(&pattern) | Customer::email.like(&pattern) | Customer::phone.like(&pattern))
-        })
-        .order_by(Customer::name)
-        .paginate(25)
-        .await?
-        .with_query_string();
+    let matching_ids: Option<Vec<i64>> = if let Some(term) = search {
+        let pattern = format!("%{term}%");
+        let rows = db::query!(
+            "SELECT id FROM customers
+             WHERE name ILIKE {pattern}
+                OR email ILIKE {pattern}
+                OR phone ILIKE {pattern}
+                OR tax_id ILIKE {pattern}
+                OR address ILIKE {pattern}
+                OR notes ILIKE {pattern}"
+        )
+        .select()
+        .await?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in rows {
+            ids.push(row.try_get::<i64>("id")?);
+        }
+        Some(ids)
+    } else {
+        None
+    };
+
+    let mut query = Customer::query();
+    if let Some(ids) = matching_ids {
+        if ids.is_empty() {
+            query = query.filter(Customer::id.eq(-1i64));
+        } else {
+            query = query.filter(Customer::id.is_in(ids));
+        }
+    }
+
+    let query = match (sort, asc) {
+        ("email", true) => query.order_by(Customer::email),
+        ("email", false) => query.latest(Customer::email),
+        ("phone", true) => query.order_by(Customer::phone),
+        ("phone", false) => query.latest(Customer::phone),
+        ("id", true) => query.order_by(Customer::id),
+        ("id", false) => query.latest(Customer::id),
+        (_, true) => query.order_by(Customer::name),
+        (_, false) => query.latest(Customer::name),
+    };
+
+    let customers = query.paginate(25).await?.with_query_string();
 
     let balance_rows: Vec<CustomerBalance> = db::query!(
         "SELECT invoices.customer_id,
@@ -97,7 +141,11 @@ pub async fn index(Query(filters): Query<CustomerFilters>) -> laravel::Result<Pa
         "customers/Index",
         props! {
             customers => items,
-            filters => serde_json::json!({ "search": search.unwrap_or_default() }),
+            filters => serde_json::json!({
+                "search": search.unwrap_or_default(),
+                "sort": sort,
+                "dir": dir,
+            }),
         },
     ))
 }

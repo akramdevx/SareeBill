@@ -14,6 +14,8 @@ pub struct InvoiceFilters {
     pub status: Option<String>,
     pub customer_id: Option<i64>,
     pub search: Option<String>,
+    pub sort: Option<String>,
+    pub dir: Option<String>,
 }
 
 #[laravel::input]
@@ -95,8 +97,48 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty());
+    let sort = match filters.sort.as_deref() {
+        Some("number" | "issue_date" | "due_date" | "total" | "id") => {
+            filters.sort.as_deref().unwrap()
+        }
+        _ => "issue_date",
+    };
+    let dir = match filters.dir.as_deref() {
+        Some("asc") => "asc",
+        _ => "desc",
+    };
+    let asc = dir == "asc";
 
-    let invoices = Invoice::query()
+    let matching_ids: Option<Vec<i64>> = if let Some(term) = search {
+        let pattern = format!("%{term}%");
+        let rows = laravel::db::query!(
+            "SELECT i.id FROM invoices i
+             LEFT JOIN customers c ON c.id = i.customer_id
+             WHERE i.number ILIKE {pattern}
+                OR i.notes ILIKE {pattern}
+                OR i.terms ILIKE {pattern}
+                OR i.currency ILIKE {pattern}
+                OR c.name ILIKE {pattern}
+                OR c.email ILIKE {pattern}
+                OR c.phone ILIKE {pattern}
+                OR i.customer_snapshot->>'name' ILIKE {pattern}
+                OR EXISTS (
+                    SELECT 1 FROM invoice_items ii
+                    WHERE ii.invoice_id = i.id AND ii.description ILIKE {pattern}
+                )"
+        )
+        .select()
+        .await?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in rows {
+            ids.push(row.try_get::<i64>("id")?);
+        }
+        Some(ids)
+    } else {
+        None
+    };
+
+    let mut query = Invoice::query()
         .with_sum(Invoice::receipts, Payment::amount)
         .when_some(filters.customer_id, |query, id| {
             query.filter(Invoice::customer_id.eq(id))
@@ -109,13 +151,30 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
             "unpaid" => query.filter(Invoice::unpaid_status()),
             "partial" => query.filter(Invoice::partial_status()),
             _ => query,
-        })
-        .when_some(search, |query, term| {
-            let pattern = format!("%{term}%");
-            query.filter(Invoice::number.like(&pattern))
-        })
-        .latest(Invoice::issue_date)
-        .latest(Invoice::id)
+        });
+
+    if let Some(ids) = matching_ids {
+        if ids.is_empty() {
+            query = query.filter(Invoice::id.eq(-1i64));
+        } else {
+            query = query.filter(Invoice::id.is_in(ids));
+        }
+    }
+
+    let query = match (sort, asc) {
+        ("number", true) => query.order_by(Invoice::number),
+        ("number", false) => query.latest(Invoice::number),
+        ("due_date", true) => query.order_by(Invoice::due_date),
+        ("due_date", false) => query.latest(Invoice::due_date),
+        ("total", true) => query.order_by(Invoice::total),
+        ("total", false) => query.latest(Invoice::total),
+        ("id", true) => query.order_by(Invoice::id),
+        ("id", false) => query.latest(Invoice::id),
+        (_, true) => query.order_by(Invoice::issue_date).order_by(Invoice::id),
+        (_, false) => query.latest(Invoice::issue_date).latest(Invoice::id),
+    };
+
+    let invoices = query
         .paginate(25)
         .await?
         .with_query_string()
@@ -153,6 +212,8 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
                 "status": status.unwrap_or_default(),
                 "customer_id": filters.customer_id,
                 "search": search.unwrap_or_default(),
+                "sort": sort,
+                "dir": dir,
             }),
         },
     ))

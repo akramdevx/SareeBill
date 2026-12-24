@@ -19,18 +19,72 @@ pub struct RoleInput {
     pub permissions: Vec<i64>,
 }
 
-pub async fn index() -> laravel::Result<Page> {
+#[laravel::query]
+pub struct RoleFilters {
+    pub search: Option<String>,
+    pub sort: Option<String>,
+    pub dir: Option<String>,
+}
+
+pub async fn index(Query(filters): Query<RoleFilters>) -> laravel::Result<Page> {
     sync_shield_permissions().await?;
+
+    let search = filters
+        .search
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let sort = match filters.sort.as_deref() {
+        Some("name" | "guard_name" | "id") => filters.sort.as_deref().unwrap(),
+        _ => "name",
+    };
+    let dir = match filters.dir.as_deref() {
+        Some("desc") => "desc",
+        _ => "asc",
+    };
+    let asc = dir == "asc";
 
     let total_permissions = Permission::query()
         .filter(Permission::guard_name.eq(DEFAULT_GUARD))
         .count()
         .await?;
 
-    let roles = Role::query()
-        .order_by(Role::name)
-        .paginate(25)
+    let matching_ids: Option<Vec<i64>> = if let Some(term) = search {
+        let pattern = format!("%{term}%");
+        let rows = db::query!(
+            "SELECT id FROM roles
+             WHERE name ILIKE {pattern} OR guard_name ILIKE {pattern}"
+        )
+        .select()
         .await?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in rows {
+            ids.push(row.try_get::<i64>("id")?);
+        }
+        Some(ids)
+    } else {
+        None
+    };
+
+    let mut query = Role::query();
+    if let Some(ids) = matching_ids {
+        if ids.is_empty() {
+            query = query.filter(Role::id.eq(-1i64));
+        } else {
+            query = query.filter(Role::id.is_in(ids));
+        }
+    }
+
+    let query = match (sort, asc) {
+        ("guard_name", true) => query.order_by(Role::guard_name),
+        ("guard_name", false) => query.latest(Role::guard_name),
+        ("id", true) => query.order_by(Role::id),
+        ("id", false) => query.latest(Role::id),
+        (_, true) => query.order_by(Role::name),
+        (_, false) => query.latest(Role::name),
+    };
+
+    let roles = query.paginate(25).await?.with_query_string();
 
     let mut counts: std::collections::HashMap<i64, (i64, i64)> = std::collections::HashMap::new();
     for role in roles.items() {
@@ -70,6 +124,11 @@ pub async fn index() -> laravel::Result<Page> {
         props! {
             roles => paginator,
             total_permissions => total_permissions,
+            filters => serde_json::json!({
+                "search": search.unwrap_or_default(),
+                "sort": sort,
+                "dir": dir,
+            }),
         },
     ))
 }

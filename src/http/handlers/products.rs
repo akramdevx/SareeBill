@@ -13,6 +13,8 @@ pub struct ProductFilters {
     #[serde(rename = "type")]
     pub kind: Option<String>,
     pub active: Option<bool>,
+    pub sort: Option<String>,
+    pub dir: Option<String>,
 }
 
 #[laravel::input]
@@ -51,15 +53,67 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Pag
         .kind
         .as_deref()
         .filter(|value| matches!(*value, "product" | "service"));
+    let sort = match filters.sort.as_deref() {
+        Some("name" | "sku" | "type" | "unit" | "price" | "active") => {
+            filters.sort.as_deref().unwrap()
+        }
+        _ => "name",
+    };
+    let dir = match filters.dir.as_deref() {
+        Some("desc") => "desc",
+        _ => "asc",
+    };
+    let asc = dir == "asc";
 
-    let products = Product::query()
-        .when_some(search, |query, term| {
-            let pattern = format!("%{term}%");
-            query.filter(Product::name.like(&pattern) | Product::sku.like(&pattern))
-        })
+    let matching_ids: Option<Vec<i64>> = if let Some(term) = search {
+        let pattern = format!("%{term}%");
+        let rows = laravel::db::query!(
+            "SELECT id FROM products
+             WHERE name ILIKE {pattern}
+                OR sku ILIKE {pattern}
+                OR description ILIKE {pattern}
+                OR unit ILIKE {pattern}
+                OR type ILIKE {pattern}"
+        )
+        .select()
+        .await?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in rows {
+            ids.push(row.try_get::<i64>("id")?);
+        }
+        Some(ids)
+    } else {
+        None
+    };
+
+    let mut query = Product::query()
         .when_some(kind, |query, value| query.filter(Product::kind.eq(value)))
-        .when_some(filters.active, |query, active| query.filter(Product::active.eq(active)))
-        .order_by(Product::name)
+        .when_some(filters.active, |query, active| query.filter(Product::active.eq(active)));
+
+    if let Some(ids) = matching_ids {
+        if ids.is_empty() {
+            query = query.filter(Product::id.eq(-1i64));
+        } else {
+            query = query.filter(Product::id.is_in(ids));
+        }
+    }
+
+    let query = match (sort, asc) {
+        ("sku", true) => query.order_by(Product::sku),
+        ("sku", false) => query.latest(Product::sku),
+        ("type", true) => query.order_by(Product::kind),
+        ("type", false) => query.latest(Product::kind),
+        ("unit", true) => query.order_by(Product::unit),
+        ("unit", false) => query.latest(Product::unit),
+        ("price", true) => query.order_by(Product::price),
+        ("price", false) => query.latest(Product::price),
+        ("active", true) => query.order_by(Product::active),
+        ("active", false) => query.latest(Product::active),
+        (_, true) => query.order_by(Product::name),
+        (_, false) => query.latest(Product::name),
+    };
+
+    let products = query
         .paginate(25)
         .await?
         .with_query_string()
@@ -85,6 +139,8 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Pag
                 "search": search.unwrap_or_default(),
                 "type": kind.unwrap_or_default(),
                 "active": filters.active,
+                "sort": sort,
+                "dir": dir,
             }),
             currency => settings.currency,
             precision => precision,

@@ -7,10 +7,12 @@ import {
     Card,
     EmptyState,
     Field,
+    Input,
     Modal,
     PageHeader,
     Pagination,
     Select,
+    SortableTh,
     StatusBadge,
     Textarea,
 } from '@/components/ui';
@@ -34,9 +36,10 @@ export default function PaymentsIndex({
     filters,
 }: {
     payments: Paginator<PaymentRow>;
-    filters: { method: string; reversed: boolean | null };
+    filters: { search: string; method: string; reversed: boolean | null; sort: string; dir: string };
 }) {
     const { t } = useT();
+    const [search, setSearch] = useState(filters.search ?? '');
     const [method, setMethod] = useState(filters.method ?? '');
     const [reversed, setReversed] = useState(
         filters.reversed === true ? 'true' : filters.reversed === false ? 'false' : '',
@@ -44,16 +47,29 @@ export default function PaymentsIndex({
     const [reverseId, setReverseId] = useState<number | null>(null);
     const reverseForm = useForm({ reason: '' });
 
+    const navigate = (overrides: Record<string, string | undefined> = {}) => {
+        const params: Record<string, string> = {};
+        const nextSearch = overrides.search ?? search;
+        const nextMethod = overrides.method ?? method;
+        const nextReversed = overrides.reversed ?? reversed;
+        const nextSort = overrides.sort ?? filters.sort;
+        const nextDir = overrides.dir ?? filters.dir;
+        if (nextSearch) params.search = nextSearch;
+        if (nextMethod) params.method = nextMethod;
+        if (nextReversed) params.reversed = nextReversed;
+        if (nextSort) params.sort = nextSort;
+        if (nextDir) params.dir = nextDir;
+        router.get('/payments', params, { preserveState: true, preserveScroll: true, replace: true });
+    };
+
     const apply = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get(
-            '/payments',
-            {
-                ...(method ? { method } : {}),
-                ...(reversed ? { reversed } : {}),
-            },
-            { preserveState: true },
-        );
+        navigate();
+    };
+
+    const handleSort = (column: string) => {
+        const nextDir = filters.sort === column && filters.dir === 'asc' ? 'desc' : 'asc';
+        navigate({ sort: column, dir: nextDir });
     };
 
     const submitReverse = (e: React.FormEvent) => {
@@ -80,7 +96,12 @@ export default function PaymentsIndex({
             <PageHeader title={t('Payments')} />
 
             <Card className="mb-5 p-4">
-                <form onSubmit={apply} className="grid gap-3 sm:grid-cols-3">
+                <form onSubmit={apply} className="grid gap-3 sm:grid-cols-4">
+                    <Input
+                        placeholder={t('Search')}
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
                     <Select value={method} onChange={(e) => setMethod(e.target.value)}>
                         <option value="">{t('Method')}: {t('All')}</option>
                         <option value="cash">{t('Cash')}</option>
@@ -101,6 +122,7 @@ export default function PaymentsIndex({
                             type="button"
                             variant="secondary"
                             onClick={() => {
+                                setSearch('');
                                 setMethod('');
                                 setReversed('');
                                 router.get('/payments');
@@ -121,10 +143,35 @@ export default function PaymentsIndex({
                             <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase dark:border-slate-800">
                                 <tr>
                                     <th className="px-4 py-3 text-start font-medium">{t('Invoice')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Date')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Method')}</th>
-                                    <th className="px-4 py-3 text-start font-medium">{t('Reference')}</th>
-                                    <th className="px-4 py-3 text-end font-medium">{t('Amount')}</th>
+                                    <SortableTh
+                                        label={t('Date')}
+                                        column="date"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Method')}
+                                        column="method"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Reference')}
+                                        column="reference"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Amount')}
+                                        column="amount"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                        align="end"
+                                    />
                                     <th className="px-4 py-3 text-start font-medium">{t('Status')}</th>
                                     <th className="px-4 py-3 text-end font-medium">{t('Actions')}</th>
                                 </tr>

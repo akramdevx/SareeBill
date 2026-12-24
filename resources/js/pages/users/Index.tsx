@@ -1,8 +1,18 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 
 import { PlusIcon, ShieldIcon } from '@/components/Icons';
 import { AppShell } from '@/components/AppShell';
-import { Card, EmptyState, LinkButton, PageHeader, Pagination } from '@/components/ui';
+import {
+    Button,
+    Card,
+    EmptyState,
+    Input,
+    LinkButton,
+    PageHeader,
+    Pagination,
+    SortableTh,
+} from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { Paginator, RoleItem } from '@/lib/types';
 
@@ -23,8 +33,36 @@ function initialsOf(name: string): string {
         .join('') || 'U';
 }
 
-export default function UsersIndex({ users }: { users: Paginator<UserRow> }) {
+export default function UsersIndex({
+    users,
+    filters,
+}: {
+    users: Paginator<UserRow>;
+    filters: { search: string; sort: string; dir: string };
+}) {
     const { t } = useT();
+    const [search, setSearch] = useState(filters.search ?? '');
+
+    const navigate = (overrides: Record<string, string | undefined> = {}) => {
+        const params: Record<string, string> = {};
+        const nextSearch = overrides.search ?? search;
+        const nextSort = overrides.sort ?? filters.sort;
+        const nextDir = overrides.dir ?? filters.dir;
+        if (nextSearch) params.search = nextSearch;
+        if (nextSort) params.sort = nextSort;
+        if (nextDir) params.dir = nextDir;
+        router.get('/users', params, { preserveState: true, preserveScroll: true, replace: true });
+    };
+
+    const apply = (e: React.FormEvent) => {
+        e.preventDefault();
+        navigate();
+    };
+
+    const handleSort = (column: string) => {
+        const nextDir = filters.sort === column && filters.dir === 'asc' ? 'desc' : 'asc';
+        navigate({ sort: column, dir: nextDir });
+    };
 
     const destroy = (user: UserRow) => {
         if (!window.confirm(t('Are you sure you want to delete this user?'))) return;
@@ -50,6 +88,27 @@ export default function UsersIndex({ users }: { users: Paginator<UserRow> }) {
                 }
             />
 
+            <Card className="mb-5 p-4">
+                <form onSubmit={apply} className="flex gap-2">
+                    <Input
+                        placeholder={t('Search')}
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
+                    <Button type="submit">{t('Filter')}</Button>
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => {
+                            setSearch('');
+                            router.get('/users');
+                        }}
+                    >
+                        {t('Clear')}
+                    </Button>
+                </form>
+            </Card>
+
             <Card className="overflow-hidden">
                 {users.data.length === 0 ? (
                     <EmptyState />
@@ -58,8 +117,20 @@ export default function UsersIndex({ users }: { users: Paginator<UserRow> }) {
                         <table className="w-full text-start text-sm">
                             <thead className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:border-slate-800 dark:bg-slate-800/30 dark:text-slate-400">
                                 <tr>
-                                    <th className="px-5 py-3.5 text-start">{t('Name')}</th>
-                                    <th className="px-5 py-3.5 text-start">{t('Email')}</th>
+                                    <SortableTh
+                                        label={t('Name')}
+                                        column="name"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
+                                    <SortableTh
+                                        label={t('Email')}
+                                        column="email"
+                                        sort={filters.sort}
+                                        dir={filters.dir}
+                                        onSort={handleSort}
+                                    />
                                     <th className="px-5 py-3.5 text-start">{t('Roles')}</th>
                                     <th className="px-5 py-3.5 text-end">{t('Actions')}</th>
                                 </tr>

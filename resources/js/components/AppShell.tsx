@@ -49,6 +49,7 @@ interface SearchResults {
     invoices: SearchHit[];
     customers: SearchHit[];
     products: SearchHit[];
+    payments: SearchHit[];
 }
 
 const INVOICING_NAV: NavItem[] = [
@@ -136,6 +137,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         invoices: [],
         customers: [],
         products: [],
+        payments: [],
     });
     const [dark, setDark] = useState(() =>
         typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false,
@@ -179,7 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             setTimeout(() => searchInputRef.current?.focus(), 10);
         } else {
             setSearchQuery('');
-            setResults({ invoices: [], customers: [], products: [] });
+            setResults({ invoices: [], customers: [], products: [], payments: [] });
         }
     }, [searchOpen]);
 
@@ -200,7 +202,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (!searchOpen) return;
         const q = searchQuery.trim();
         if (!q) {
-            setResults({ invoices: [], customers: [], products: [] });
+            setResults({ invoices: [], customers: [], products: [], payments: [] });
             setSearching(false);
             return;
         }
@@ -242,7 +244,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     const hasRemoteResults =
         results.invoices.length > 0 ||
         results.customers.length > 0 ||
-        results.products.length > 0;
+        results.products.length > 0 ||
+        results.payments.length > 0;
 
     const toggleTheme = () => {
         const next = !dark;
@@ -564,6 +567,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                         results.products,
                                         ProductsIcon,
                                     )}
+                                    {renderSearchGroup('Payments', results.payments, PaymentsIcon)}
                                 </div>
                             )}
 

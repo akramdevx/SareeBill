@@ -205,6 +205,42 @@ export function EmptyState({ message }: { message?: string }) {
     );
 }
 
+export function SortableTh({
+    label,
+    column,
+    sort,
+    dir,
+    onSort,
+    align = 'start',
+}: {
+    label: string;
+    column: string;
+    sort?: string;
+    dir?: string;
+    onSort: (column: string) => void;
+    align?: 'start' | 'end';
+}) {
+    const active = sort === column;
+    return (
+        <th
+            className={`px-4 py-3 ${align === 'end' ? 'text-end' : 'text-start'} font-medium whitespace-nowrap`}
+        >
+            <button
+                type="button"
+                onClick={() => onSort(column)}
+                className={`inline-flex cursor-pointer items-center gap-1 uppercase transition-colors hover:text-slate-900 dark:hover:text-white ${
+                    active ? 'text-teal-700 dark:text-teal-400' : ''
+                } ${align === 'end' ? 'flex-row-reverse' : ''}`}
+            >
+                <span>{label}</span>
+                <span className="text-[10px] leading-none opacity-75">
+                    {active ? (dir === 'asc' ? '▲' : '▼') : '↕'}
+                </span>
+            </button>
+        </th>
+    );
+}
+
 export function Pagination<T>({ paginator }: { paginator: Paginator<T> }) {
     const { t } = useT();
     if (paginator.last_page <= 1) return null;

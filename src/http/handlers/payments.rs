@@ -7,8 +7,11 @@ use crate::models::Payment;
 
 #[laravel::query]
 pub struct PaymentFilters {
+    pub search: Option<String>,
     pub method: Option<String>,
     pub reversed: Option<bool>,
+    pub sort: Option<String>,
+    pub dir: Option<String>,
 }
 
 #[laravel::input]
@@ -19,12 +22,52 @@ pub struct ReversePayment {
 }
 
 pub async fn index(Query(filters): Query<PaymentFilters>) -> laravel::Result<Page> {
+    let search = filters
+        .search
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
     let method = filters
         .method
         .as_deref()
         .filter(|value| matches!(*value, "cash" | "card" | "bank" | "other"));
+    let sort = match filters.sort.as_deref() {
+        Some("date" | "amount" | "method" | "reference" | "id") => {
+            filters.sort.as_deref().unwrap()
+        }
+        _ => "date",
+    };
+    let dir = match filters.dir.as_deref() {
+        Some("asc") => "asc",
+        _ => "desc",
+    };
+    let asc = dir == "asc";
 
-    let payments = Payment::query()
+    let matching_ids: Option<Vec<i64>> = if let Some(term) = search {
+        let pattern = format!("%{term}%");
+        let rows = laravel::db::query!(
+            "SELECT p.id FROM payments p
+             INNER JOIN invoices i ON i.id = p.invoice_id
+             LEFT JOIN customers c ON c.id = i.customer_id
+             WHERE p.reference ILIKE {pattern}
+                OR p.notes ILIKE {pattern}
+                OR p.method ILIKE {pattern}
+                OR p.reverse_reason ILIKE {pattern}
+                OR i.number ILIKE {pattern}
+                OR c.name ILIKE {pattern}"
+        )
+        .select()
+        .await?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in rows {
+            ids.push(row.try_get::<i64>("id")?);
+        }
+        Some(ids)
+    } else {
+        None
+    };
+
+    let mut query = Payment::query()
         .with(Payment::invoice)
         .when_some(method, |query, value| query.filter(Payment::method.eq(value)))
         .when_some(filters.reversed, |query, reversed| {
@@ -33,9 +76,30 @@ pub async fn index(Query(filters): Query<PaymentFilters>) -> laravel::Result<Pag
             } else {
                 query.filter(Payment::reversed_at.is_null())
             }
-        })
-        .latest(Payment::date)
-        .latest(Payment::id)
+        });
+
+    if let Some(ids) = matching_ids {
+        if ids.is_empty() {
+            query = query.filter(Payment::id.eq(-1i64));
+        } else {
+            query = query.filter(Payment::id.is_in(ids));
+        }
+    }
+
+    let query = match (sort, asc) {
+        ("amount", true) => query.order_by(Payment::amount),
+        ("amount", false) => query.latest(Payment::amount),
+        ("method", true) => query.order_by(Payment::method),
+        ("method", false) => query.latest(Payment::method),
+        ("reference", true) => query.order_by(Payment::reference),
+        ("reference", false) => query.latest(Payment::reference),
+        ("id", true) => query.order_by(Payment::id),
+        ("id", false) => query.latest(Payment::id),
+        (_, true) => query.order_by(Payment::date).order_by(Payment::id),
+        (_, false) => query.latest(Payment::date).latest(Payment::id),
+    };
+
+    let payments = query
         .paginate(25)
         .await?
         .with_query_string()
@@ -60,8 +124,11 @@ pub async fn index(Query(filters): Query<PaymentFilters>) -> laravel::Result<Pag
         props! {
             payments => payments,
             filters => serde_json::json!({
+                "search": search.unwrap_or_default(),
                 "method": method.unwrap_or_default(),
                 "reversed": filters.reversed,
+                "sort": sort,
+                "dir": dir,
             }),
         },
     ))
