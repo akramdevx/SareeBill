@@ -15,7 +15,7 @@ Migrating **InvoiceKit** (`/Users/akramghaleb/WebProjects/akramdevx/InvoiceKit`,
   - Billing transactional actions (`src/billing/actions.rs`): `save`, `duplicate`, `cancel`, `pay`, `reverse` with `FOR UPDATE` locking, idempotency tokens, optimistic revision check, and immutable issued invoices/payments.
   - Reporting & CSV export (`src/billing/report.rs`) with UTF-8 BOM and formula-injection escaping.
   - Translations (`lang/ar.json` using `laravel::lang::get!`) covering full `en` and `ar` strings from InvoiceKit.
-- [ ] **Phase 2 — Authentication, Authorization & Console Commands**
+- [x] **Phase 2 — Authentication, Authorization & Console Commands**
   - Session login/logout & profile management (`src/http/handlers/auth.rs`).
   - Owner authorization middleware & policies (`is_owner`).
   - `invoice:owner` console command (`src/console/owner.rs`).

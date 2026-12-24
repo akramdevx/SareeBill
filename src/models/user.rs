@@ -1,4 +1,4 @@
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Authenticatable, RememberToken, policy};
 use laravel::hash::PasswordHash;
 use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
@@ -51,5 +51,40 @@ impl UserFactory {
 
     pub fn owner(self) -> Self {
         self.state(|user, _| user.is_owner(Some(true)))
+    }
+}
+
+/// Only the single business owner can access or change ledger resources; payments and records
+/// are never deleted through normal CRUD actions.
+pub struct OwnerPolicy;
+
+#[policy]
+impl OwnerPolicy {
+    pub fn view_any(user: &User) -> bool {
+        user.is_business_owner()
+    }
+
+    pub fn view(user: &User) -> bool {
+        user.is_business_owner()
+    }
+
+    pub fn create(user: &User) -> bool {
+        user.is_business_owner()
+    }
+
+    pub fn update(user: &User) -> bool {
+        user.is_business_owner()
+    }
+
+    pub fn delete(_user: &User) -> bool {
+        false
+    }
+
+    pub fn delete_any(_user: &User) -> bool {
+        false
+    }
+
+    pub fn manage(user: &User) -> bool {
+        user.is_business_owner()
     }
 }

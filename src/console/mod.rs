@@ -1,4 +1,5 @@
 mod inspire;
+pub mod owner;
 
 use laravel::schedule::{self, Schedule};
 

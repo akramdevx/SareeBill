@@ -12,4 +12,4 @@ pub use payment::Payment;
 pub use product::Product;
 pub use role::{Role, USER_MORPH, UserRole};
 pub use setting::Setting;
-pub use user::{User, UserFactory};
+pub use user::{OwnerPolicy, User, UserFactory};
