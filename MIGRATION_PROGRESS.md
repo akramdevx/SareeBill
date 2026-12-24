@@ -31,7 +31,7 @@ Migrating **InvoiceKit** (`/Users/akramghaleb/WebProjects/akramdevx/InvoiceKit`,
   - Users & Roles (owner-only CRUD, cannot delete owner).
   - Settings (business details, logo upload, defaults, currency locking).
   - Printable invoice HTML (`a4`, `80mm`, `58mm`, `en`/`ar`) and PDF rendering via Chromium.
-- [ ] **Phase 4 — React + TypeScript + Tailwind Frontend**
+- [x] **Phase 4 — React + TypeScript + Tailwind Frontend**
   - App shell with RTL/LTR support, sidebar groups (Invoicing / Administration), theme toggle, language switch.
   - Login & Profile pages.
   - Dashboard page with KPI cards, 14-day SVG trend chart, overdue table, recent invoices table.

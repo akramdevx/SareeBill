@@ -1,0 +1,66 @@
+export type Locale = 'en' | 'ar';
+export type Dir = 'ltr' | 'rtl';
+
+export interface AuthUser {
+    id: number;
+    name: string;
+    email: string;
+    is_owner: boolean;
+}
+
+export interface SharedProps {
+    name: string;
+    status: string | null;
+    locale: Locale;
+    dir: Dir;
+    auth: {
+        user: AuthUser | null;
+    };
+    [key: string]: unknown;
+}
+
+export interface PaginatorLink {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+
+export interface Paginator<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+    from: number | null;
+    to: number | null;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+    links?: PaginatorLink[];
+}
+
+export interface CustomerOption {
+    id: number;
+    name: string;
+    email?: string | null;
+    phone?: string | null;
+    tax_id?: string | null;
+    address?: string | null;
+    notes?: string | null;
+}
+
+export interface ProductOption {
+    id: number;
+    name: string;
+    unit: string;
+    type: 'product' | 'service';
+    price: number;
+    price_decimal: string;
+    price_formatted: string;
+}
+
+export interface RoleItem {
+    id: number;
+    name: string;
+}
+
+export type InvoiceStatus = 'draft' | 'unpaid' | 'partial' | 'paid' | 'overdue' | 'cancelled';
