@@ -8,6 +8,7 @@ pub mod payments;
 pub mod products;
 pub mod reports;
 pub mod roles;
+pub mod search;
 pub mod settings;
 pub mod users;
 pub mod welcome;

@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     auth, customers, dashboard, invoice_actions, invoices, locale, payments, products, reports,
-    roles, settings, users,
+    roles, search, settings, users,
 };
 use crate::http::middleware::ensure_owner;
 
@@ -26,6 +26,7 @@ pub fn routes(route: &mut Router) {
     route.middleware((Authenticate, ensure_owner)).group(|route| {
         route.get("/", dashboard::show);
         route.redirect("/dashboard", "/");
+        route.get("/search", search::index);
 
         // Customers
         route.get("/customers", customers::index);
