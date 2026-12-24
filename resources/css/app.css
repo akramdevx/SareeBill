@@ -18,6 +18,8 @@
 @layer base {
     html {
         color-scheme: light;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
     }
 
     html.dark {
@@ -27,8 +29,30 @@
     body {
         @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
     }
+
+    ::selection {
+        @apply bg-teal-600/20 text-teal-900 dark:bg-teal-500/30 dark:text-teal-100;
+    }
 }
 
 .tabular-nums {
     font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars for sidebar & horizontal tables */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-slate-300/80 dark:bg-slate-700/80;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-400 dark:bg-slate-600;
 }
