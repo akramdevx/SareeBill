@@ -78,7 +78,12 @@ pub fn calculate(amounts: &Amounts<'_>, precision: u32) -> laravel::Result<Total
     let percent = match amounts.discount_type {
         "percent" => true,
         "fixed" => false,
-        _ => return Err(invalid("discount_type", lang::get!("Check this value, quantity or rate."))),
+        _ => {
+            return Err(invalid(
+                "discount_type",
+                lang::get!("Check this value, quantity or rate."),
+            ));
+        }
     };
     let discount_value = read(amounts.discount_value, if percent { 2 } else { precision })
         .filter(|value| !percent || *value <= WHOLE)
@@ -93,7 +98,10 @@ pub fn calculate(amounts: &Amounts<'_>, precision: u32) -> laravel::Result<Total
         discount_value
     };
     if discount > subtotal {
-        return Err(invalid("discount_value", lang::get!("Check this value, quantity or rate.")));
+        return Err(invalid(
+            "discount_value",
+            lang::get!("Check this value, quantity or rate."),
+        ));
     }
 
     let tax_rate = read(amounts.tax_rate, 2)
@@ -127,13 +135,19 @@ fn read(value: &str, precision: u32) -> Option<i64> {
 fn reject(index: usize, field: &str, precision: u32) -> laravel::Error {
     invalid(
         format!("items.{index}.{field}"),
-        lang::get!("Enter a non-negative number with up to :digits decimal places.", digits = precision),
+        lang::get!(
+            "Enter a non-negative number with up to :digits decimal places.",
+            digits = precision
+        ),
     )
 }
 
 fn reject_named(field: &str, precision: u32) -> laravel::Error {
     invalid(
         field,
-        lang::get!("Enter a non-negative number with up to :digits decimal places.", digits = precision),
+        lang::get!(
+            "Enter a non-negative number with up to :digits decimal places.",
+            digits = precision
+        ),
     )
 }

@@ -49,11 +49,8 @@ pub async fn index(Query(filters): Query<CustomerFilters>) -> laravel::Result<Pa
     let customers = Customer::query()
         .when_some(search, |query, term| {
             let pattern = format!("%{term}%");
-            query.filter(
-                Customer::name.like(&pattern)
-                    | Customer::email.like(&pattern)
-                    | Customer::phone.like(&pattern),
-            )
+            query
+                .filter(Customer::name.like(&pattern) | Customer::email.like(&pattern) | Customer::phone.like(&pattern))
         })
         .order_by(Customer::name)
         .paginate(25)
@@ -120,8 +117,7 @@ pub async fn store(Valid(form): Valid<CustomerInput>) -> laravel::Result<Redirec
     })
     .await?;
 
-    Ok(Redirect::to(format!("/customers/{}/edit", customer.id))
-        .with("status", lang::get!("Saved.")))
+    Ok(Redirect::to(format!("/customers/{}/edit", customer.id)).with("status", lang::get!("Saved.")))
 }
 
 pub async fn edit(customer: Customer) -> laravel::Result<Page> {
@@ -171,10 +167,7 @@ pub async fn edit(customer: Customer) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn update(
-    mut customer: Customer,
-    Valid(form): Valid<CustomerInput>,
-) -> laravel::Result<Redirect> {
+pub async fn update(mut customer: Customer, Valid(form): Valid<CustomerInput>) -> laravel::Result<Redirect> {
     update!(customer {
         name: form.name.trim(),
         phone: clean_opt(form.phone),
@@ -189,7 +182,5 @@ pub async fn update(
 }
 
 fn clean_opt(value: Option<String>) -> Option<String> {
-    value
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty())
+    value.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty())
 }

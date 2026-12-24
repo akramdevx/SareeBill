@@ -23,8 +23,7 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
-                web.append(locale)
-                    .append(inertia::middleware(HandleInertiaRequests));
+                web.append(locale).append(inertia::middleware(HandleInertiaRequests));
             });
         })
 }

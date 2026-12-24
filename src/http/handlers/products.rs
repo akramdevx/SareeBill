@@ -119,8 +119,7 @@ pub async fn store(Valid(form): Valid<ProductInput>) -> laravel::Result<Redirect
     })
     .await?;
 
-    Ok(Redirect::to(format!("/products/{}/edit", product.id))
-        .with("status", lang::get!("Saved.")))
+    Ok(Redirect::to(format!("/products/{}/edit", product.id)).with("status", lang::get!("Saved.")))
 }
 
 pub async fn edit(product: Product) -> laravel::Result<Page> {
@@ -147,10 +146,7 @@ pub async fn edit(product: Product) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn update(
-    mut product: Product,
-    Valid(form): Valid<ProductInput>,
-) -> laravel::Result<Redirect> {
+pub async fn update(mut product: Product, Valid(form): Valid<ProductInput>) -> laravel::Result<Redirect> {
     let settings = Setting::current().await?;
     let price = parse_product_fields(&form, &settings.currency)?;
 
@@ -186,7 +182,5 @@ fn parse_product_fields(form: &ProductInput, currency: &str) -> laravel::Result<
 }
 
 fn clean_opt(value: Option<String>) -> Option<String> {
-    value
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty())
+    value.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty())
 }

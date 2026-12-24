@@ -1,8 +1,8 @@
-use laravel::model::{BelongsTo, Changes, HasMany, Hooks, model};
 use laravel::db::{self, col};
-use laravel::time::{Timestamp, civil::Date, today};
+use laravel::model::{BelongsTo, Changes, HasMany, Hooks, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
+use laravel::time::{Timestamp, civil::Date, today};
 use serde::{Deserialize, Serialize};
 
 use super::{Customer, Payment};
@@ -156,9 +156,7 @@ impl Invoice {
 
     /// Issued invoices with a balance that were paid at least something on.
     pub fn partial_status() -> db::Condition {
-        Self::open_status()
-            & (Invoice::due_date.is_null() | Invoice::due_date.ge(today()))
-            & Invoice::receipts.exists()
+        Self::open_status() & (Invoice::due_date.is_null() | Invoice::due_date.ge(today())) & Invoice::receipts.exists()
     }
 
     /// The payments that still count, from the `receipts` sum the query loaded.

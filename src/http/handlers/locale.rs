@@ -15,11 +15,7 @@ pub struct SwitchLocale {
 
 /// Persists the selected locale: `settings.locale` for the authenticated owner, or the session
 /// for guests and non-owner accounts.
-pub async fn store(
-    auth: Auth<User>,
-    session: Session,
-    Valid(form): Valid<SwitchLocale>,
-) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<SwitchLocale>) -> laravel::Result<Redirect> {
     let next = form.locale.trim().to_ascii_lowercase();
 
     if !is_supported(&next) {

@@ -16,13 +16,7 @@ pub fn is_valid_paper(paper: &str) -> bool {
     PAPERS.contains(&paper)
 }
 
-pub fn render_html(
-    invoice: &Invoice,
-    paper: &str,
-    locale: &str,
-    logo_data_uri: Option<&str>,
-    pdf: bool,
-) -> String {
+pub fn render_html(invoice: &Invoice, paper: &str, locale: &str, logo_data_uri: Option<&str>, pdf: bool) -> String {
     let previous_locale = lang::locale();
     lang::set_locale(locale);
 
@@ -32,13 +26,7 @@ pub fn render_html(
     html
 }
 
-fn build_html(
-    invoice: &Invoice,
-    paper: &str,
-    locale: &str,
-    logo_data_uri: Option<&str>,
-    pdf: bool,
-) -> String {
+fn build_html(invoice: &Invoice, paper: &str, locale: &str, logo_data_uri: Option<&str>, pdf: bool) -> String {
     let dir = if locale == "ar" { "rtl" } else { "ltr" };
     let receipt = paper != "a4";
     let size = if receipt {
@@ -124,11 +112,11 @@ fn build_html(
         }
         let other_lang = if locale == "ar" { "en" } else { "ar" };
         let other_label = if locale == "ar" { "English" } else { "العربية" };
-        let _ = write!(
+        let _ = writeln!(
             out,
             "<a href=\"/invoices/{}/preview?lang={other_lang}&amp;paper={paper}\">{other_label}</a>\
              <a href=\"/invoices/{}/pdf?lang={locale}&amp;paper={paper}\">PDF</a>\
-             <button onclick=\"window.print()\">{}</button></nav>\n",
+             <button onclick=\"window.print()\">{}</button></nav>",
             invoice.id,
             invoice.id,
             esc(&lang::get!("Print")),
@@ -140,9 +128,9 @@ fn build_html(
         let _ = write!(out, "<img src=\"{}\" alt=\"\">", esc(uri));
     }
     write_seller(&mut out, &invoice.seller);
-    let _ = write!(
+    let _ = writeln!(
         out,
-        "</article><article><h1>{}</h1><bdi>{}</bdi> · {}</article></header>\n",
+        "</article><article><h1>{}</h1><bdi>{}</bdi> · {}</article></header>",
         esc(&title),
         esc(number),
         esc(&status_label),
@@ -182,9 +170,9 @@ fn build_html(
             esc(&lang::get!("Unit price")),
         );
     }
-    let _ = write!(
+    let _ = writeln!(
         out,
-        "<th>{} <bdi>{}</bdi></th></tr></thead><tbody>\n",
+        "<th>{} <bdi>{}</bdi></th></tr></thead><tbody>",
         esc(&lang::get!("Amount")),
         esc(&invoice.currency),
     );
@@ -195,9 +183,9 @@ fn build_html(
         let price = money::decimal(item.price, precision);
         let amount = money::decimal(item.amount, precision);
         if receipt {
-            let _ = write!(
+            let _ = writeln!(
                 out,
-                "<tr><td>{}<small><bdi>{} × {}</bdi> {}</small></td><td><bdi>{}</bdi></td></tr>\n",
+                "<tr><td>{}<small><bdi>{} × {}</bdi> {}</small></td><td><bdi>{}</bdi></td></tr>",
                 esc(&item.description),
                 esc(&qty),
                 esc(&price),
@@ -205,9 +193,9 @@ fn build_html(
                 esc(&amount),
             );
         } else {
-            let _ = write!(
+            let _ = writeln!(
                 out,
-                "<tr><td>{}</td><td>{} {}</td><td>{}</td><td><bdi>{}</bdi></td></tr>\n",
+                "<tr><td>{}</td><td>{} {}</td><td>{}</td><td><bdi>{}</bdi></td></tr>",
                 esc(&item.description),
                 esc(&qty),
                 esc(unit),
@@ -218,46 +206,46 @@ fn build_html(
     }
     out.push_str("</tbody></table>\n<div class=\"summary\">\n");
 
-    let _ = write!(
+    let _ = writeln!(
         out,
-        "<div>{} <bdi>{}</bdi></div>\n",
+        "<div>{} <bdi>{}</bdi></div>",
         esc(&lang::get!("Subtotal")),
         money::decimal(invoice.subtotal, precision),
     );
     if invoice.discount > 0 {
-        let _ = write!(
+        let _ = writeln!(
             out,
-            "<div>{} <bdi>-{}</bdi></div>\n",
+            "<div>{} <bdi>-{}</bdi></div>",
             esc(&lang::get!("Discount")),
             money::decimal(invoice.discount, precision),
         );
     }
     if invoice.tax_rate > 0 {
-        let _ = write!(
+        let _ = writeln!(
             out,
-            "<div>{} ({}%) <bdi>{}</bdi></div>\n",
+            "<div>{} ({}%) <bdi>{}</bdi></div>",
             esc(&lang::get!("Tax")),
             money::trim(invoice.tax_rate, 2),
             money::decimal(invoice.tax, precision),
         );
     }
-    let _ = write!(
+    let _ = writeln!(
         out,
-        "<div class=\"total\"><strong>{}</strong><bdi>{}</bdi></div>\n",
+        "<div class=\"total\"><strong>{}</strong><bdi>{}</bdi></div>",
         esc(&lang::get!("Total")),
         esc(&invoice.money(invoice.total)),
     );
     if invoice.cancelled_at.is_some() {
-        let _ = write!(
+        let _ = writeln!(
             out,
-            "<p>{}: {}</p>\n",
+            "<p>{}: {}</p>",
             esc(&lang::get!("Cancellation reason")),
             esc(invoice.cancel_reason.as_deref().unwrap_or("")),
         );
     } else if invoice.number.is_some() {
-        let _ = write!(
+        let _ = writeln!(
             out,
-            "<div>{} <bdi>{}</bdi></div><div>{} <bdi>{}</bdi></div>\n",
+            "<div>{} <bdi>{}</bdi></div><div>{} <bdi>{}</bdi></div>",
             esc(&lang::get!("Paid")),
             money::decimal(paid, precision),
             esc(&lang::get!("Balance due")),
@@ -267,13 +255,13 @@ fn build_html(
     out.push_str("</div>\n");
 
     if let Some(terms) = invoice.terms.as_deref().filter(|text| !text.is_empty()) {
-        let _ = write!(out, "<h2>{}</h2><p>{}</p>\n", esc(&lang::get!("Terms")), esc(terms));
+        let _ = writeln!(out, "<h2>{}</h2><p>{}</p>", esc(&lang::get!("Terms")), esc(terms));
     }
     if let Some(notes) = invoice.notes.as_deref().filter(|text| !text.is_empty()) {
-        let _ = write!(out, "<h2>{}</h2><p>{}</p>\n", esc(&lang::get!("Notes")), esc(notes));
+        let _ = writeln!(out, "<h2>{}</h2><p>{}</p>", esc(&lang::get!("Notes")), esc(notes));
     }
     if let Some(footer) = invoice.seller.footer.as_deref().filter(|text| !text.is_empty()) {
-        let _ = write!(out, "<footer>{}</footer>\n", esc(footer));
+        let _ = writeln!(out, "<footer>{}</footer>", esc(footer));
     }
     out.push_str("</main>\n");
 
@@ -326,12 +314,7 @@ fn write_party_fields(
         }
     }
     if let Some(tax_id) = tax_id.filter(|value| !value.is_empty()) {
-        let _ = write!(
-            out,
-            "<p>{}: <bdi>{}</bdi></p>",
-            esc(&lang::get!("Tax ID")),
-            esc(tax_id),
-        );
+        let _ = write!(out, "<p>{}: <bdi>{}</bdi></p>", esc(&lang::get!("Tax ID")), esc(tax_id),);
     }
 }
 
@@ -386,9 +369,7 @@ pub async fn render_pdf(html: &str) -> laravel::Result<Vec<u8>> {
     }
 
     let dir: PathBuf = Path::new("storage/app/private").join(format!("print-{}", laravel::str::uuid()));
-    fs::create_dir_all(&dir)
-        .await
-        .map_err(|_| laravel::abort(503))?;
+    fs::create_dir_all(&dir).await.map_err(|_| laravel::abort(503))?;
 
     let result = run_chromium(&chrome, &dir, html).await;
     let _ = fs::remove_dir_all(&dir).await;
@@ -400,9 +381,7 @@ async fn run_chromium(chrome: &str, dir: &Path, html: &str) -> laravel::Result<V
     let pdf_path = dir.join("document.pdf");
     let profile_path = dir.join("profile");
 
-    fs::write(&html_path, html)
-        .await
-        .map_err(|_| laravel::abort(503))?;
+    fs::write(&html_path, html).await.map_err(|_| laravel::abort(503))?;
 
     let file_url = format!("file://{}", html_path.canonicalize().unwrap_or(html_path).display());
     let output = tokio::time::timeout(
@@ -458,11 +437,7 @@ fn encode_base64(input: &[u8]) -> String {
         } else {
             '='
         });
-        out.push(if chunk.len() > 2 {
-            TABLE[b2 & 0x3f] as char
-        } else {
-            '='
-        });
+        out.push(if chunk.len() > 2 { TABLE[b2 & 0x3f] as char } else { '=' });
     }
 
     out

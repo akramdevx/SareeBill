@@ -99,10 +99,7 @@ pub async fn update_profile(
     Ok(Redirect::back().with("status", lang::get!("Profile updated.")))
 }
 
-pub async fn update_password(
-    auth: Auth<User>,
-    Valid(form): Valid<UpdatePassword>,
-) -> laravel::Result<Redirect> {
+pub async fn update_password(auth: Auth<User>, Valid(form): Valid<UpdatePassword>) -> laravel::Result<Redirect> {
     auth.update_password(&form.password).await?;
 
     Ok(Redirect::back().with("status", lang::get!("Password updated.")))

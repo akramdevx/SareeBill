@@ -3,8 +3,8 @@
 
 /// The currencies the settings page offers.
 pub const CURRENCIES: [&str; 17] = [
-    "USD", "EUR", "GBP", "SAR", "AED", "EGP", "JOD", "KWD", "BHD", "OMR", "JPY", "CAD", "AUD", "MAD", "QAR",
-    "IQD", "TND",
+    "USD", "EUR", "GBP", "SAR", "AED", "EGP", "JOD", "KWD", "BHD", "OMR", "JPY", "CAD", "AUD", "MAD", "QAR", "IQD",
+    "TND",
 ];
 
 /// The largest amount a rounding step may produce, matching InvoiceKit's limit.
@@ -31,9 +31,7 @@ pub fn parse(value: &str, precision: u32) -> Option<i64> {
     let digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
 
     let fraction = match fraction {
-        Some(fraction) if precision == 0 || fraction.len() > precision as usize || !digits(fraction) => {
-            return None
-        }
+        Some(fraction) if precision == 0 || fraction.len() > precision as usize || !digits(fraction) => return None,
         Some(fraction) => Some(fraction),
         None => None,
     };
@@ -106,11 +104,7 @@ pub fn rounded(amount: i64, factor: i64, scale: i64) -> Option<i64> {
 }
 
 fn sign(minor: i64) -> &'static str {
-    if minor < 0 {
-        "-"
-    } else {
-        ""
-    }
+    if minor < 0 { "-" } else { "" }
 }
 
 #[cfg(test)]

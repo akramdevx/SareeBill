@@ -52,10 +52,7 @@ pub async fn create_owner(name: &str, email: &str, password: &str) -> Result<Use
 /// Create the single business owner account.
 #[command("invoice:owner")]
 pub async fn owner(console: &mut Console) -> laravel::Result<u8> {
-    let exists = User::query()
-        .filter(User::is_owner.eq(Some(true)))
-        .exists()
-        .await?;
+    let exists = User::query().filter(User::is_owner.eq(Some(true))).exists().await?;
 
     if exists {
         console.info(lang::get!("An owner account already exists."));

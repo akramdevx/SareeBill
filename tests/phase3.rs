@@ -1,8 +1,8 @@
 use app::models::{Customer, Invoice, Payment, Product, Role, Setting, User};
 use app::seeders;
 use laravel::model::create;
-use laravel::time::today;
 use laravel::testing::prelude::*;
+use laravel::time::today;
 
 #[laravel::test]
 async fn non_owner_staff_cannot_access_owner_routes(app: Application) {
@@ -30,10 +30,7 @@ async fn non_owner_staff_cannot_access_owner_routes(app: Application) {
 #[laravel::test]
 async fn dashboard_and_reports_render_with_seeded_ledger(app: Application) {
     seeders::database().await.unwrap();
-    let owner = User::first_where(User::is_owner.eq(Some(true)))
-        .await
-        .unwrap()
-        .unwrap();
+    let owner = User::first_where(User::is_owner.eq(Some(true))).await.unwrap().unwrap();
 
     app.get("/").acting_as(&owner).await.assert_ok();
     app.get("/dashboard").acting_as(&owner).await.assert_redirect_to("/");
@@ -44,10 +41,7 @@ async fn dashboard_and_reports_render_with_seeded_ledger(app: Application) {
     let csv = app.get("/reports.csv?type=sales").acting_as(&owner).await;
     csv.assert_ok();
     assert!(csv.text().starts_with('\u{feff}'));
-    assert!(csv
-        .header("content-type")
-        .unwrap_or_default()
-        .contains("text/csv"));
+    assert!(csv.header("content-type").unwrap_or_default().contains("text/csv"));
 
     app.get("/reports.csv?type=unknown")
         .acting_as(&owner)
@@ -119,10 +113,7 @@ async fn customers_and_products_crud_work(app: Application) {
         .await
         .assert_redirect();
 
-    let product = Product::first_where(Product::sku.eq("DES-1"))
-        .await
-        .unwrap()
-        .unwrap();
+    let product = Product::first_where(Product::sku.eq("DES-1")).await.unwrap().unwrap();
     assert_eq!(product.price, 12_550);
 
     app.get("/products?type=service&active=true")
@@ -229,23 +220,14 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
     let payment = Payment::query().first().await.unwrap().unwrap();
     assert_eq!(payment.amount, 4000);
 
-    app.get("/payments?method=cash")
-        .acting_as(&owner)
-        .await
-        .assert_ok();
+    app.get("/payments?method=cash").acting_as(&owner).await.assert_ok();
 
     app.post(&format!("/payments/{}/reverse", payment.id))
         .acting_as(&owner)
         .json(json!({ "reason": "Entered in error" }))
         .await
         .assert_redirect();
-    assert!(
-        Payment::find_or_fail(payment.id)
-            .await
-            .unwrap()
-            .reversed_at
-            .is_some()
-    );
+    assert!(Payment::find_or_fail(payment.id).await.unwrap().reversed_at.is_some());
 
     // Now that collected == 0, invoice can be cancelled
     app.post(&format!("/invoices/{}/cancel", issued.id))
@@ -253,13 +235,7 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
         .json(json!({ "reason": "Client cancelled" }))
         .await
         .assert_redirect_to(&format!("/invoices/{}", issued.id));
-    assert!(
-        Invoice::find_or_fail(issued.id)
-            .await
-            .unwrap()
-            .cancelled_at
-            .is_some()
-    );
+    assert!(Invoice::find_or_fail(issued.id).await.unwrap().cancelled_at.is_some());
 }
 
 #[laravel::test]

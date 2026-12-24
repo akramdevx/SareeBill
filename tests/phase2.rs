@@ -30,10 +30,7 @@ async fn guests_redirect_to_login_and_can_sign_in_and_out(app: Application) {
         .await;
     login.assert_redirect_to("/").assert_authenticated_as(&user);
 
-    app.get("/profile")
-        .with_cookies_from(&login)
-        .await
-        .assert_ok();
+    app.get("/profile").with_cookies_from(&login).await.assert_ok();
 
     app.post("/logout")
         .with_cookies_from(&login)
@@ -166,14 +163,25 @@ async fn create_owner_enforces_validation_and_single_owner(_app: Application) {
     assert_eq!(owner.email, "owner@example.com");
     assert!(owner.is_business_owner());
 
-    assert!(create_owner("Owner Two", "two@example.com", "strong-password-2").await.is_err());
+    assert!(
+        create_owner("Owner Two", "two@example.com", "strong-password-2")
+            .await
+            .is_err()
+    );
 }
 
 #[laravel::test]
 async fn demo_seeder_populates_ledger_and_refuses_second_run(_app: Application) {
     seeders::database().await.unwrap();
 
-    assert_eq!(User::query().filter(User::is_owner.eq(Some(true))).count().await.unwrap(), 1);
+    assert_eq!(
+        User::query()
+            .filter(User::is_owner.eq(Some(true)))
+            .count()
+            .await
+            .unwrap(),
+        1
+    );
     assert_eq!(Customer::query().count().await.unwrap(), 5);
     assert_eq!(Product::query().count().await.unwrap(), 5);
     assert_eq!(Invoice::query().count().await.unwrap(), 5);

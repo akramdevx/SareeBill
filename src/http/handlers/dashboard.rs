@@ -103,10 +103,7 @@ pub async fn show() -> laravel::Result<Page> {
         .unwrap_or(0);
     let outstanding = total_issued - total_collected;
 
-    let overdue_count = Invoice::query()
-        .filter(Invoice::overdue())
-        .count()
-        .await?;
+    let overdue_count = Invoice::query().filter(Invoice::overdue()).count().await?;
 
     let trend_start = current_day - 13.days();
     let sales_rows: Vec<DayTotal> = db::query!(
@@ -128,8 +125,7 @@ pub async fn show() -> laravel::Result<Page> {
     .await?;
 
     let sales_map: HashMap<Date, i64> = sales_rows.into_iter().map(|r| (r.day, r.amount)).collect();
-    let collected_map: HashMap<Date, i64> =
-        collected_rows.into_iter().map(|r| (r.day, r.amount)).collect();
+    let collected_map: HashMap<Date, i64> = collected_rows.into_iter().map(|r| (r.day, r.amount)).collect();
     let precision = money::precision(&settings.currency);
     let factor = 10_i64.pow(precision) as f64;
 

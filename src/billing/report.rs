@@ -102,7 +102,11 @@ impl Report {
                 .paginate(PER_PAGE)
                 .await?
                 .map(|p| Record::Payment(Box::new(p))),
-            _ => self.invoices().paginate(PER_PAGE).await?.map(|i| Record::Invoice(Box::new(i))),
+            _ => self
+                .invoices()
+                .paginate(PER_PAGE)
+                .await?
+                .map(|i| Record::Invoice(Box::new(i))),
         }
         .with_query_string()
         .map(|record| self.cells(&record, &settings, today, true)))
@@ -113,9 +117,27 @@ impl Report {
         let today = laravel::time::today();
         let settings = Setting::current().await?;
         let records: Vec<Record> = match self.kind {
-            Kind::Balances => self.balances().get::<Balance>().await?.into_iter().map(Record::Balance).collect(),
-            Kind::Payments => self.payments().get().await?.into_iter().map(|p| Record::Payment(Box::new(p))).collect(),
-            _ => self.invoices().get().await?.into_iter().map(|i| Record::Invoice(Box::new(i))).collect(),
+            Kind::Balances => self
+                .balances()
+                .get::<Balance>()
+                .await?
+                .into_iter()
+                .map(Record::Balance)
+                .collect(),
+            Kind::Payments => self
+                .payments()
+                .get()
+                .await?
+                .into_iter()
+                .map(|p| Record::Payment(Box::new(p)))
+                .collect(),
+            _ => self
+                .invoices()
+                .get()
+                .await?
+                .into_iter()
+                .map(|i| Record::Invoice(Box::new(i)))
+                .collect(),
         };
 
         Ok(records
@@ -199,7 +221,10 @@ impl Report {
             .group_by(["invoice_id"]);
 
         db::table("invoices")
-            .left_join(db::sub(collected, "receipts"), col("receipts.invoice_id").eq(col("invoices.id")))
+            .left_join(
+                db::sub(collected, "receipts"),
+                col("receipts.invoice_id").eq(col("invoices.id")),
+            )
             .left_join("customers", col("customers.id").eq(col("invoices.customer_id")))
             .select((
                 "invoices.customer_id",
@@ -240,7 +265,12 @@ fn status_label(status: &str) -> &'static str {
 pub fn csv(headings: &[String], rows: &[Vec<String>]) -> String {
     let body = std::iter::once(headings)
         .chain(rows.iter().map(Vec::as_slice))
-        .map(|row| row.iter().map(|field| cell(&formula_safe(field))).collect::<Vec<_>>().join(","))
+        .map(|row| {
+            row.iter()
+                .map(|field| cell(&formula_safe(field)))
+                .collect::<Vec<_>>()
+                .join(",")
+        })
         .collect::<Vec<_>>()
         .join("\n");
 
@@ -262,9 +292,7 @@ fn formula_safe(field: &str) -> std::borrow::Cow<'_, str> {
 }
 
 fn cell(field: &str) -> String {
-    let plain = !field.contains([',', '"', '\n', '\r', '\t'])
-        && !field.starts_with(' ')
-        && !field.ends_with(' ');
+    let plain = !field.contains([',', '"', '\n', '\r', '\t']) && !field.starts_with(' ') && !field.ends_with(' ');
 
     if plain {
         field.to_owned()

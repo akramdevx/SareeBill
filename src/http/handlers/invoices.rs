@@ -84,10 +84,12 @@ impl InvoiceForm {
 
 pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Page> {
     let current_day = today();
-    let status = filters
-        .status
-        .as_deref()
-        .filter(|value| matches!(*value, "draft" | "unpaid" | "partial" | "paid" | "overdue" | "cancelled"));
+    let status = filters.status.as_deref().filter(|value| {
+        matches!(
+            *value,
+            "draft" | "unpaid" | "partial" | "paid" | "overdue" | "cancelled"
+        )
+    });
     let search = filters
         .search
         .as_deref()
@@ -96,7 +98,9 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
 
     let invoices = Invoice::query()
         .with_sum(Invoice::receipts, Payment::amount)
-        .when_some(filters.customer_id, |query, id| query.filter(Invoice::customer_id.eq(id)))
+        .when_some(filters.customer_id, |query, id| {
+            query.filter(Invoice::customer_id.eq(id))
+        })
         .when_some(status, |query, value| match value {
             "draft" => query.filter(Invoice::number.is_null() & Invoice::cancelled_at.is_null()),
             "cancelled" => query.filter(Invoice::cancelled_at.is_not_null()),
@@ -265,10 +269,7 @@ pub async fn edit(mut invoice: Invoice) -> laravel::Result<Response> {
     .into_response())
 }
 
-pub async fn update(
-    invoice: Invoice,
-    Valid(form): Valid<InvoiceForm>,
-) -> laravel::Result<Redirect> {
+pub async fn update(invoice: Invoice, Valid(form): Valid<InvoiceForm>) -> laravel::Result<Redirect> {
     let issue = form.issue;
     let saved = actions::save(&form.into_data(), Some(&invoice), issue).await?;
 
@@ -389,7 +390,5 @@ fn serialize_invoice(
 }
 
 fn clean_opt(value: Option<String>) -> Option<String> {
-    value
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty())
+    value.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty())
 }

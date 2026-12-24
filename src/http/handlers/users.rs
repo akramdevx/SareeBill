@@ -64,10 +64,7 @@ pub async fn create() -> laravel::Result<Page> {
 }
 
 pub async fn store(Valid(form): Valid<CreateUser>) -> laravel::Result<Redirect> {
-    let taken = User::query()
-        .filter(User::email.eq(&form.email))
-        .exists()
-        .await?;
+    let taken = User::query().filter(User::email.eq(&form.email)).exists().await?;
     if taken {
         invalid!(email => lang::get!("The email has already been taken."));
     }
@@ -86,8 +83,7 @@ pub async fn store(Valid(form): Valid<CreateUser>) -> laravel::Result<Redirect> 
     })
     .await?;
 
-    Ok(Redirect::to(format!("/users/{}/edit", user.id))
-        .with("status", lang::get!("Saved.")))
+    Ok(Redirect::to(format!("/users/{}/edit", user.id)).with("status", lang::get!("Saved.")))
 }
 
 pub async fn edit(mut user: User) -> laravel::Result<Page> {
@@ -109,10 +105,7 @@ pub async fn edit(mut user: User) -> laravel::Result<Page> {
     ))
 }
 
-pub async fn update(
-    mut user: User,
-    Valid(form): Valid<UpdateUser>,
-) -> laravel::Result<Redirect> {
+pub async fn update(mut user: User, Valid(form): Valid<UpdateUser>) -> laravel::Result<Redirect> {
     let taken = User::query()
         .filter(User::email.eq(&form.email) & User::id.ne(user.id))
         .exists()
@@ -155,9 +148,7 @@ pub async fn destroy(user: User) -> laravel::Result<Redirect> {
         db::query!("DELETE FROM model_has_roles WHERE model_type = {USER_MORPH} AND model_id = {user_id}")
             .delete()
             .await?;
-        db::query!("DELETE FROM users WHERE id = {user_id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM users WHERE id = {user_id}").delete().await?;
         Ok(())
     })
     .await?;

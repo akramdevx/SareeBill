@@ -1,10 +1,9 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
-use laravel::prelude::*;
 use laravel::http::middleware::Throttle;
+use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, customers, dashboard, invoice_actions, invoices, locale, payments, products, reports,
-    settings, users,
+    auth, customers, dashboard, invoice_actions, invoices, locale, payments, products, reports, settings, users,
 };
 use crate::http::middleware::ensure_owner;
 
@@ -55,7 +54,8 @@ pub fn routes(route: &mut Router) {
         route.post("/invoices/{invoice}/cancel", invoice_actions::cancel);
         route.post("/invoices/{invoice}/payments", invoice_actions::pay);
         route.get("/invoices/{invoice}/preview", invoice_actions::preview);
-        route.get("/invoices/{invoice}/pdf", invoice_actions::pdf)
+        route
+            .get("/invoices/{invoice}/pdf", invoice_actions::pdf)
             .middleware(Throttle::per_minute(12));
 
         // Payments

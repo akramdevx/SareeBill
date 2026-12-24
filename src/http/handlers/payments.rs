@@ -67,10 +67,7 @@ pub async fn index(Query(filters): Query<PaymentFilters>) -> laravel::Result<Pag
     ))
 }
 
-pub async fn reverse(
-    payment: Payment,
-    Valid(form): Valid<ReversePayment>,
-) -> laravel::Result<Redirect> {
+pub async fn reverse(payment: Payment, Valid(form): Valid<ReversePayment>) -> laravel::Result<Redirect> {
     actions::reverse(payment.id, form.reason.trim()).await?;
 
     Ok(Redirect::back().with("status", lang::get!("Payment reversed.")))

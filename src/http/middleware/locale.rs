@@ -15,11 +15,7 @@ pub fn is_supported(value: &str) -> bool {
 /// Applies the request locale: the authenticated owner reads `settings.locale`, while guests (and
 /// non-owner accounts) use the session `locale`, defaulting to Arabic.
 #[middleware]
-pub async fn locale(
-    auth: Auth<User>,
-    request: Request,
-    next: Next,
-) -> laravel::Result<Response> {
+pub async fn locale(auth: Auth<User>, request: Request, next: Next) -> laravel::Result<Response> {
     let chosen = if auth.user().await?.is_some_and(|user| user.is_business_owner()) {
         Setting::find(1)
             .await?

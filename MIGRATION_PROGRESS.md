@@ -42,7 +42,7 @@ Migrating **InvoiceKit** (`/Users/akramghaleb/WebProjects/akramdevx/InvoiceKit`,
   - Reports page (filter form, table, pagination, CSV export link).
   - Users & Roles pages (List, Create, Edit, Delete).
   - Settings page (seller details, logo upload, defaults, currency lock).
-- [ ] **Phase 5 — Verification, Tests & Production Readiness**
+- [x] **Phase 5 — Verification, Tests & Production Readiness**
   - Unit tests: arithmetic, rounding, precision (0/2/3 decimals), CSV formula sanitization.
   - Feature tests: auth, owner guard, customers, products, invoice lifecycle (draft/update/issue/duplicate/cancel/immutability), payments (partial/full/overpay/reverse/idempotency), reports & CSV, settings & currency lock, users & roles, printable document preview.
   - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.

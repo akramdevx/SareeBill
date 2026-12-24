@@ -5,7 +5,7 @@ use laravel::str::Uuid;
 use laravel::time::{civil::Date, today};
 
 use super::{calculator, invalid, money};
-use crate::models::{Customer, Invoice, InvoiceItem, Payment, Party, Product, Seller, Setting};
+use crate::models::{Customer, Invoice, InvoiceItem, Party, Payment, Product, Seller, Setting};
 
 /// Everything the invoice form submits, after its fields have been validated.
 pub struct InvoiceData {
@@ -44,11 +44,7 @@ fn conflict() -> laravel::Error {
 }
 
 fn check(allowed: bool) -> laravel::Result<()> {
-    if allowed {
-        Ok(())
-    } else {
-        Err(conflict())
-    }
+    if allowed { Ok(()) } else { Err(conflict()) }
 }
 
 async fn lock_settings() -> laravel::Result<Setting> {
@@ -324,7 +320,10 @@ pub async fn pay(invoice_id: i64, data: &PaymentData) -> laravel::Result<Payment
         let amount = money::parse(&data.amount, digits).ok_or_else(|| {
             invalid(
                 "amount",
-                laravel::lang::get!("Enter a non-negative number with up to :digits decimal places.", digits = digits),
+                laravel::lang::get!(
+                    "Enter a non-negative number with up to :digits decimal places.",
+                    digits = digits
+                ),
             )
         })?;
         let balance = invoice.balance(collected(invoice.id).await?);

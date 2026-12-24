@@ -77,31 +77,22 @@ pub async fn issue(mut invoice: Invoice) -> laravel::Result<Redirect> {
 
     let issued = actions::save(&data, Some(&invoice), true).await?;
 
-    Ok(Redirect::to(format!("/invoices/{}", issued.id))
-        .with("status", lang::get!("Invoice issued.")))
+    Ok(Redirect::to(format!("/invoices/{}", issued.id)).with("status", lang::get!("Invoice issued.")))
 }
 
 pub async fn duplicate(invoice: Invoice) -> laravel::Result<Redirect> {
     let copy = actions::duplicate(invoice.id).await?;
 
-    Ok(Redirect::to(format!("/invoices/{}/edit", copy.id))
-        .with("status", lang::get!("Invoice duplicated.")))
+    Ok(Redirect::to(format!("/invoices/{}/edit", copy.id)).with("status", lang::get!("Invoice duplicated.")))
 }
 
-pub async fn cancel(
-    invoice: Invoice,
-    Valid(form): Valid<CancelInvoice>,
-) -> laravel::Result<Redirect> {
+pub async fn cancel(invoice: Invoice, Valid(form): Valid<CancelInvoice>) -> laravel::Result<Redirect> {
     actions::cancel(invoice.id, form.reason.trim()).await?;
 
-    Ok(Redirect::to(format!("/invoices/{}", invoice.id))
-        .with("status", lang::get!("Invoice cancelled.")))
+    Ok(Redirect::to(format!("/invoices/{}", invoice.id)).with("status", lang::get!("Invoice cancelled.")))
 }
 
-pub async fn pay(
-    invoice: Invoice,
-    Valid(form): Valid<PayInvoice>,
-) -> laravel::Result<Redirect> {
+pub async fn pay(invoice: Invoice, Valid(form): Valid<PayInvoice>) -> laravel::Result<Redirect> {
     if !matches!(form.method.as_str(), "cash" | "card" | "bank" | "other") {
         invalid!(method => lang::get!("Check this value, quantity or rate."));
     }
@@ -119,14 +110,10 @@ pub async fn pay(
     )
     .await?;
 
-    Ok(Redirect::to(format!("/invoices/{}", invoice.id))
-        .with("status", lang::get!("Payment recorded.")))
+    Ok(Redirect::to(format!("/invoices/{}", invoice.id)).with("status", lang::get!("Payment recorded.")))
 }
 
-pub async fn preview(
-    mut invoice: Invoice,
-    Query(query): Query<DocumentQuery>,
-) -> laravel::Result<Response> {
+pub async fn preview(mut invoice: Invoice, Query(query): Query<DocumentQuery>) -> laravel::Result<Response> {
     let (paper, locale) = validate_document_options(&query)?;
     invoice.load(Invoice::items).await?;
     invoice.load_sum(Invoice::receipts, Payment::amount).await?;
@@ -141,10 +128,7 @@ pub async fn preview(
         .with_header("x-content-type-options", "nosniff"))
 }
 
-pub async fn pdf(
-    mut invoice: Invoice,
-    Query(query): Query<DocumentQuery>,
-) -> laravel::Result<Response> {
+pub async fn pdf(mut invoice: Invoice, Query(query): Query<DocumentQuery>) -> laravel::Result<Response> {
     let (paper, locale) = validate_document_options(&query)?;
     invoice.load(Invoice::items).await?;
     invoice.load_sum(Invoice::receipts, Payment::amount).await?;
@@ -179,7 +163,5 @@ fn validate_document_options(query: &DocumentQuery) -> laravel::Result<(String, 
 }
 
 fn clean_opt(value: Option<String>) -> Option<String> {
-    value
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty())
+    value.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty())
 }

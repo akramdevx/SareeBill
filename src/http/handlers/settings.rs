@@ -73,10 +73,7 @@ pub async fn edit() -> laravel::Result<Page> {
     ))
 }
 
-pub async fn update(
-    session: Session,
-    Valid(form): Valid<SettingsInput>,
-) -> laravel::Result<Redirect> {
+pub async fn update(session: Session, Valid(form): Valid<SettingsInput>) -> laravel::Result<Redirect> {
     if !money::CURRENCIES.contains(&form.currency.as_str()) {
         invalid!(currency => lang::get!("Check this value, quantity or rate."));
     }
@@ -88,12 +85,8 @@ pub async fn update(
     }
     let tax_rate = money::parse(form.tax_rate.trim(), 2)
         .filter(|value| *value <= 10_000)
-        .ok_or_else(|| {
-            crate::billing::invalid(
-                "tax_rate",
-                lang::get!("Enter a percentage between 0 and 100."),
-            )
-        })? as i32;
+        .ok_or_else(|| crate::billing::invalid("tax_rate", lang::get!("Enter a percentage between 0 and 100.")))?
+        as i32;
 
     if let Some(logo) = &form.logo {
         let mime = logo.content_type();
@@ -155,7 +148,5 @@ pub async fn update(
 }
 
 fn clean_opt(value: Option<String>) -> Option<String> {
-    value
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty())
+    value.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty())
 }
