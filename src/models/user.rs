@@ -1,12 +1,14 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
-use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
+
+use super::role::{Role, UserRole};
 
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
-    pub id: u64,
+    pub id: i64,
     pub name: String,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
@@ -14,8 +16,19 @@ pub struct User {
     pub password: PasswordHash,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
-    pub created_at: Timestamp,
-    pub updated_at: Timestamp,
+    /// `true` for the single owner; `NULL` for every staff account.
+    pub is_owner: Option<bool>,
+    pub created_at: Option<Timestamp>,
+    pub updated_at: Option<Timestamp>,
+
+    #[belongs_to_many(foreign_join_key = "model_id", related_join_key = "role_id")]
+    pub roles: BelongsToMany<Role, UserRole>,
+}
+
+impl User {
+    pub fn is_business_owner(&self) -> bool {
+        self.is_owner == Some(true)
+    }
 }
 
 #[factory(User)]
@@ -28,10 +41,15 @@ impl UserFactory {
             email: fake.unique().email(),
             email_verified_at: laravel::now(),
             password: "password",
+            is_owner: None,
         })
     }
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+
+    pub fn owner(self) -> Self {
+        self.state(|user, _| user.is_owner(Some(true)))
     }
 }
