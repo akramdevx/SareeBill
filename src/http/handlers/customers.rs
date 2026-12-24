@@ -37,6 +37,8 @@ pub struct CustomerInput {
 #[derive(db::FromRow)]
 struct CustomerBalance {
     customer_id: i64,
+    currency: String,
+    precision: i16,
     outstanding: i64,
 }
 
@@ -103,6 +105,8 @@ pub async fn index(Query(filters): Query<CustomerFilters>) -> laravel::Result<Pa
 
     let balance_rows: Vec<CustomerBalance> = db::query!(
         "SELECT invoices.customer_id,
+                invoices.currency,
+                invoices.precision,
                 COALESCE(SUM(invoices.total - COALESCE(receipts.collected, 0)), 0)::bigint AS outstanding
          FROM invoices
          LEFT JOIN (
@@ -114,26 +118,40 @@ pub async fn index(Query(filters): Query<CustomerFilters>) -> laravel::Result<Pa
          WHERE invoices.number IS NOT NULL
            AND invoices.cancelled_at IS NULL
            AND invoices.customer_id IS NOT NULL
-         GROUP BY invoices.customer_id"
+         GROUP BY invoices.customer_id, invoices.currency, invoices.precision
+         ORDER BY invoices.currency"
     )
     .select_as::<CustomerBalance>()
     .await?;
 
-    let balances: HashMap<i64, i64> = balance_rows
-        .into_iter()
-        .map(|row| (row.customer_id, row.outstanding))
-        .collect();
+    let mut balances: HashMap<i64, Vec<String>> = HashMap::new();
+    for row in balance_rows {
+        if row.outstanding > 0 {
+            balances
+                .entry(row.customer_id)
+                .or_default()
+                .push(money::format_with_precision(
+                    row.outstanding,
+                    &row.currency,
+                    row.precision as u32,
+                    &settings.format,
+                    true,
+                ));
+        }
+    }
 
     let items = customers.map(|customer| {
-        let outstanding = balances.get(&customer.id).copied().unwrap_or(0);
+        let outstanding_formatted = match balances.get(&customer.id) {
+            Some(parts) if !parts.is_empty() => parts.join(" · "),
+            _ => money::format(0, &settings.currency, &settings.format, true),
+        };
         serde_json::json!({
             "id": customer.id,
             "name": customer.name,
             "phone": customer.phone,
             "email": customer.email,
             "tax_id": customer.tax_id,
-            "outstanding": outstanding,
-            "outstanding_formatted": money::format(outstanding, &settings.currency, &settings.format, true),
+            "outstanding_formatted": outstanding_formatted,
         })
     });
 
@@ -180,10 +198,28 @@ pub async fn edit(customer: Customer) -> laravel::Result<Page> {
         .get()
         .await?;
 
-    let outstanding: i64 = invoices
-        .iter()
-        .map(|invoice| invoice.balance(invoice.collected()))
-        .sum();
+    let mut by_currency: std::collections::BTreeMap<String, (u32, i64)> =
+        std::collections::BTreeMap::new();
+    for invoice in &invoices {
+        let bal = invoice.balance(invoice.collected());
+        if bal > 0 {
+            let entry = by_currency
+                .entry(invoice.currency.clone())
+                .or_insert((invoice.precision as u32, 0));
+            entry.1 += bal;
+        }
+    }
+    let outstanding_formatted = if by_currency.is_empty() {
+        money::format(0, &settings.currency, &settings.format, true)
+    } else {
+        by_currency
+            .into_iter()
+            .map(|(code, (prec, amount))| {
+                money::format_with_precision(amount, &code, prec, &settings.format, true)
+            })
+            .collect::<Vec<_>>()
+            .join(" · ")
+    };
 
     let history: Vec<_> = invoices
         .iter()
@@ -209,8 +245,7 @@ pub async fn edit(customer: Customer) -> laravel::Result<Page> {
         props! {
             customer => customer,
             invoices => history,
-            outstanding => outstanding,
-            outstanding_formatted => money::format(outstanding, &settings.currency, &settings.format, true),
+            outstanding_formatted => outstanding_formatted,
         },
     ))
 }

@@ -56,9 +56,14 @@ export default function CustomersEdit({
                 title={customer.name}
                 subtitle={`${t('Outstanding balance')}: ${outstanding_formatted}`}
                 actions={
-                    <LinkButton href="/customers" variant="secondary">
-                        {t('Back')}
-                    </LinkButton>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <LinkButton href={`/invoices/create?customer_id=${customer.id}`}>
+                            + {t('New invoice')}
+                        </LinkButton>
+                        <LinkButton href="/customers" variant="secondary">
+                            {t('Back')}
+                        </LinkButton>
+                    </div>
                 }
             />
 
@@ -114,10 +119,17 @@ export default function CustomersEdit({
                 </Card>
 
                 <Card>
-                    <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+                    <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
                         <h2 className="text-base font-semibold text-slate-900 dark:text-white">
                             {t('Invoice history')}
                         </h2>
+                        <LinkButton
+                            href={`/invoices/create?customer_id=${customer.id}`}
+                            variant="secondary"
+                            className="px-3 py-1.5 text-xs"
+                        >
+                            + {t('New invoice')}
+                        </LinkButton>
                     </div>
                     {invoices.length === 0 ? (
                         <EmptyState />

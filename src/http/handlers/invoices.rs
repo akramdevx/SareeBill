@@ -230,7 +230,12 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
     ))
 }
 
-pub async fn create() -> laravel::Result<Page> {
+#[laravel::query]
+pub struct InvoiceCreateQuery {
+    pub customer_id: Option<i64>,
+}
+
+pub async fn create(Query(query): Query<InvoiceCreateQuery>) -> laravel::Result<Page> {
     let settings = Setting::current().await?;
     let currencies = Currency::active_list().await?;
     let precision = currencies
@@ -251,6 +256,7 @@ pub async fn create() -> laravel::Result<Page> {
             currencies => serialize_currencies(&currencies),
             default_tax_rate => money::trim(settings.tax_rate as i64, 2),
             default_terms => settings.terms,
+            default_customer_id => query.customer_id,
             issue_date => today().to_string(),
             customers => customers,
             products => products,

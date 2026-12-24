@@ -14,6 +14,7 @@ export default function InvoicesCreate({
     currencies,
     default_tax_rate,
     default_terms,
+    default_customer_id,
     issue_date,
     customers,
     products,
@@ -25,6 +26,7 @@ export default function InvoicesCreate({
     currencies: CurrencyOption[];
     default_tax_rate: string;
     default_terms: string | null;
+    default_customer_id?: number | null;
     issue_date: string;
     customers: CustomerOption[];
     products: ProductOption[];
@@ -54,7 +56,7 @@ export default function InvoicesCreate({
                 initial={{
                     token,
                     currency,
-                    customer_id: '',
+                    customer_id: default_customer_id ? String(default_customer_id) : '',
                     issue_date,
                     due_date: '',
                     discount_type: 'fixed',
