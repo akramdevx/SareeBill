@@ -23,10 +23,17 @@ export default function UsersIndex({ users }: { users: Paginator<UserRow> }) {
 
     return (
         <AppShell>
-            <Head title={t('Users & Roles')} />
+            <Head title={t('Users')} />
             <PageHeader
-                title={t('Users & Roles')}
-                actions={<LinkButton href="/users/create">+ {t('New user')}</LinkButton>}
+                title={t('Users')}
+                actions={
+                    <div className="flex items-center gap-2">
+                        <LinkButton href="/roles" variant="secondary">
+                            {t('Roles')}
+                        </LinkButton>
+                        <LinkButton href="/users/create">+ {t('New user')}</LinkButton>
+                    </div>
+                }
             />
 
             <Card>

@@ -5,7 +5,9 @@ use laravel::time::{ToSpan, today};
 
 use crate::billing::actions::{self, InvoiceData, PaymentData};
 use crate::billing::calculator::Item;
-use crate::models::{Customer, Invoice, Product, Role, Setting, USER_MORPH, User};
+use crate::models::{
+    Customer, Invoice, Product, Role, Setting, USER_MORPH, User, sync_shield_permissions,
+};
 
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
@@ -21,6 +23,8 @@ pub async fn database() -> laravel::Result<()> {
     }
 
     db::transaction(async |_| {
+        sync_shield_permissions().await?;
+
         let owner_exists = User::query()
             .filter(User::is_owner.eq(Some(true)))
             .exists()

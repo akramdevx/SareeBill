@@ -20,7 +20,8 @@ const INVOICING_NAV: NavItem[] = [
 ];
 
 const ADMIN_NAV: NavItem[] = [
-    { href: '/users', label: 'Users & Roles', match: (u) => u.startsWith('/users') },
+    { href: '/users', label: 'Users', match: (u) => u.startsWith('/users') },
+    { href: '/roles', label: 'Roles', match: (u) => u.startsWith('/roles') },
     { href: '/settings', label: 'Settings', match: (u) => u.startsWith('/settings') },
 ];
 

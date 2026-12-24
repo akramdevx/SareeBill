@@ -6,6 +6,8 @@ export interface AuthUser {
     name: string;
     email: string;
     is_owner: boolean;
+    roles: string[];
+    permissions: string[];
 }
 
 export interface SharedProps {
@@ -61,6 +63,20 @@ export interface ProductOption {
 export interface RoleItem {
     id: number;
     name: string;
+    guard_name?: string;
+}
+
+export interface PermissionOption {
+    id: number;
+    name: string;
+    label: string;
+}
+
+export interface PermissionGroup {
+    key: string;
+    label: string;
+    category: 'resource' | 'page' | string;
+    permissions: PermissionOption[];
 }
 
 export type InvoiceStatus = 'draft' | 'unpaid' | 'partial' | 'paid' | 'overdue' | 'cancelled';
