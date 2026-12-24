@@ -137,6 +137,7 @@ export default function CurrenciesIndex({
                                         dir={filters.dir}
                                         onSort={toggleSort}
                                     />
+                                    <th className="px-4 py-3 text-start">{t('Exchange rate')}</th>
                                     <th className="px-4 py-3 text-start">{t('Usage')}</th>
                                     <SortableTh
                                         label={t('Status')}
@@ -170,6 +171,13 @@ export default function CurrenciesIndex({
                                         </td>
                                         <td className="px-4 py-3 tabular-nums">
                                             {currency.precision}
+                                        </td>
+                                        <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-700 dark:text-slate-300">
+                                            {currency.is_default
+                                                ? '1'
+                                                : (currency.exchange_rate ?? 1).toLocaleString('en-US', {
+                                                      maximumFractionDigits: 6,
+                                                  })}
                                         </td>
                                         <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
                                             {currency.invoice_count ?? 0} {t('Invoices')} ·{' '}

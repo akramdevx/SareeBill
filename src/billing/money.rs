@@ -108,6 +108,21 @@ pub fn rounded(amount: i64, factor: i64, scale: i64) -> Option<i64> {
     i64::try_from(result).ok().filter(|result| *result <= LIMIT)
 }
 
+/// Converts minor units from one currency precision to another using `rate`
+/// (where `1` unit of source currency equals `rate` units of target currency).
+pub fn convert_minor(amount_minor: i64, from_precision: u32, to_precision: u32, rate: f64) -> Option<i64> {
+    if !rate.is_finite() || rate <= 0.0 {
+        return None;
+    }
+    let from_factor = 10_f64.powi(from_precision as i32);
+    let to_factor = 10_f64.powi(to_precision as i32);
+    let converted = ((amount_minor as f64) / from_factor * rate * to_factor).round();
+    if !converted.is_finite() || converted.abs() > LIMIT as f64 {
+        return None;
+    }
+    Some(converted as i64)
+}
+
 fn sign(minor: i64) -> &'static str {
     if minor < 0 { "-" } else { "" }
 }

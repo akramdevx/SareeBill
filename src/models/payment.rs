@@ -10,6 +10,10 @@ pub struct Payment {
     pub token: Uuid,
     pub invoice_id: i64,
     pub amount: i64,
+    pub currency: Option<String>,
+    pub paid_amount: Option<i64>,
+    #[default]
+    pub exchange_rate: f64,
     pub date: Date,
     pub method: String,
     pub reference: Option<String>,

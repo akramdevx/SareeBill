@@ -104,12 +104,32 @@ pub async fn index(Query(filters): Query<PaymentFilters>) -> laravel::Result<Pag
         .await?
         .with_query_string()
         .map(|payment| {
+            let pay_cur = payment
+                .currency
+                .as_deref()
+                .unwrap_or(&payment.invoice.currency);
+            let paid_formatted = if pay_cur != payment.invoice.currency {
+                payment.paid_amount.map(|amt| {
+                    crate::billing::money::format_with_precision(
+                        amt,
+                        pay_cur,
+                        crate::billing::money::precision(pay_cur),
+                        &payment.invoice.seller.format,
+                        true,
+                    )
+                })
+            } else {
+                None
+            };
             serde_json::json!({
                 "id": payment.id,
                 "invoice_id": payment.invoice_id,
                 "invoice_number": payment.invoice.number,
                 "amount": payment.amount,
                 "amount_formatted": payment.invoice.money(payment.amount),
+                "currency": pay_cur,
+                "paid_amount_formatted": paid_formatted,
+                "exchange_rate": payment.exchange_rate,
                 "date": payment.date.to_string(),
                 "method": payment.method,
                 "reference": payment.reference,

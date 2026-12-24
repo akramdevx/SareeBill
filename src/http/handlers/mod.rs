@@ -2,6 +2,7 @@ pub mod auth;
 pub mod currencies;
 pub mod customers;
 pub mod dashboard;
+pub mod exchange_rates;
 pub mod invoice_actions;
 pub mod invoices;
 pub mod locale;

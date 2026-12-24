@@ -59,14 +59,47 @@ pub async fn database() -> laravel::Result<()> {
             .await?;
         }
 
+        // Ensure only YER (default), SAR, and USD are seeded with default exchange rates.
+        db::query!(
+            "DELETE FROM currencies
+             WHERE code NOT IN ('YER', 'SAR', 'USD')
+               AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.currency = currencies.code)
+               AND NOT EXISTS (SELECT 1 FROM products p WHERE p.currency = currencies.code)"
+        )
+        .delete()
+        .await?;
+
+        let core_currencies: &[(&str, &str, &str, i16, f64, bool)] = &[
+            ("YER", "Yemeni Rial", "ر.ي", 0, 1.0, true),
+            ("SAR", "Saudi Riyal", "ر.س", 2, 140.0, false),
+            ("USD", "US Dollar", "$", 2, 530.0, false),
+        ];
+        for &(code, name, symbol, precision, rate, is_default) in core_currencies {
+            db::query!(
+                "INSERT INTO currencies (code, name, symbol, precision, exchange_rate, active, is_default, created_at, updated_at)
+                 VALUES ({code}, {name}, {symbol}, {precision}, {rate}, true, {is_default}, NOW(), NOW())
+                 ON CONFLICT (code) DO UPDATE
+                 SET name = EXCLUDED.name,
+                     symbol = EXCLUDED.symbol,
+                     precision = EXCLUDED.precision,
+                     exchange_rate = EXCLUDED.exchange_rate,
+                     active = true,
+                     is_default = EXCLUDED.is_default,
+                     updated_at = NOW()"
+            )
+            .insert()
+            .await?;
+        }
+
         let mut settings = Setting::current().await?;
-        let currency = settings.currency.clone();
+        let currency = "YER".to_owned();
         let terms = "Net 14 · خلال ١٤ يومًا";
 
         update!(settings {
             name: "Cedar Studio · استوديو الأرز",
             address: Some("14 Garden Lane"),
             email: Some("studio@example.org"),
+            currency: currency.as_str(),
             terms: Some(terms),
             footer: Some("Thank you · شكراً لتعاملكم معنا"),
             tax_rate: 500,
@@ -162,6 +195,8 @@ pub async fn database() -> laravel::Result<()> {
                         method: method.to_owned(),
                         reference: None,
                         notes: None,
+                        paid_currency: None,
+                        exchange_rate: None,
                     },
                 )
                 .await?;

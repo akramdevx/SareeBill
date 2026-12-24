@@ -1,5 +1,6 @@
 mod currency;
 mod customer;
+mod exchange_rate;
 mod invoice;
 mod payment;
 mod product;
@@ -9,6 +10,7 @@ mod user;
 
 pub use currency::Currency;
 pub use customer::Customer;
+pub use exchange_rate::ExchangeRate;
 pub use invoice::{Invoice, InvoiceItem, Party, Seller, Status};
 pub use payment::Payment;
 pub use product::Product;

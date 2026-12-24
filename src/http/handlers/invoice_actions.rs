@@ -24,6 +24,8 @@ pub struct PayInvoice {
     pub token: Uuid,
     #[validate(required, max_length(24))]
     pub amount: String,
+    pub currency: Option<String>,
+    pub exchange_rate: Option<f64>,
     pub date: Date,
     #[validate(required)]
     pub method: String,
@@ -106,6 +108,8 @@ pub async fn pay(invoice: Invoice, Valid(form): Valid<PayInvoice>) -> laravel::R
             method: form.method,
             reference: clean_opt(form.reference),
             notes: clean_opt(form.notes),
+            paid_currency: clean_opt(form.currency),
+            exchange_rate: form.exchange_rate,
         },
     )
     .await?;

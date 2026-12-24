@@ -89,6 +89,18 @@ pub async fn show(Query(query): Query<DashboardQuery>) -> laravel::Result<Page> 
         .iter()
         .map(|c| (c.code.clone(), c.precision as u32))
         .collect();
+    let rate_map: HashMap<String, f64> = all_currencies
+        .iter()
+        .map(|c| (c.code.clone(), c.exchange_rate))
+        .collect();
+    let default_precision = precision_map
+        .get(&settings.currency)
+        .copied()
+        .unwrap_or_else(|| money::precision(&settings.currency));
+    let mut conv_today: i64 = 0;
+    let mut conv_month: i64 = 0;
+    let mut conv_collected: i64 = 0;
+    let mut conv_outstanding: i64 = 0;
 
     let current_day = today();
     let month_start = Date::constant(current_day.year(), current_day.month(), 1);
@@ -185,6 +197,11 @@ pub async fn show(Query(query): Query<DashboardQuery>) -> laravel::Result<Page> 
         let collected_month = pay.map(|r| r.month_collected).unwrap_or(0);
         let total_collected = pay.map(|r| r.total_collected).unwrap_or(0);
         let outstanding = total_issued - total_collected;
+        let rate_to_default = rate_map.get(code).copied().unwrap_or(1.0);
+        conv_today += money::convert_minor(today_sales, prec, default_precision, rate_to_default).unwrap_or(0);
+        conv_month += money::convert_minor(month_sales, prec, default_precision, rate_to_default).unwrap_or(0);
+        conv_collected += money::convert_minor(collected_month, prec, default_precision, rate_to_default).unwrap_or(0);
+        conv_outstanding += money::convert_minor(outstanding, prec, default_precision, rate_to_default).unwrap_or(0);
 
         let summary = serde_json::json!({
             "currency": code,
@@ -280,10 +297,22 @@ pub async fn show(Query(query): Query<DashboardQuery>) -> laravel::Result<Page> 
         .map(|invoice| summarize(invoice, current_day))
         .collect();
 
+    let fmt_def = |minor: i64| {
+        money::format_with_precision(minor, &settings.currency, default_precision, &settings.format, true)
+    };
+    let converted_totals = serde_json::json!({
+        "currency": settings.currency,
+        "today_sales_formatted": fmt_def(conv_today),
+        "month_sales_formatted": fmt_def(conv_month),
+        "collected_month_formatted": fmt_def(conv_collected),
+        "outstanding_formatted": fmt_def(conv_outstanding),
+    });
+
     Ok(inertia::render(
         "Dashboard",
         props! {
             kpis => active_kpis,
+            converted_totals => converted_totals,
             currency_totals => currency_totals,
             currencies => ordered_codes,
             trend => trend,

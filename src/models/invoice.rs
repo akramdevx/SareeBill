@@ -92,6 +92,8 @@ pub struct Invoice {
     pub buyer: Option<Party>,
     pub currency: String,
     pub precision: i16,
+    #[default]
+    pub exchange_rate: f64,
     pub issue_date: Date,
     pub due_date: Option<Date>,
     pub discount_type: String,

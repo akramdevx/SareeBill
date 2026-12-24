@@ -225,7 +225,7 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
 
 export default function Dashboard({
     kpis,
-    currency_totals = [],
+    converted_totals,
     currencies = [],
     currency = '',
     default_currency = '',
@@ -234,7 +234,13 @@ export default function Dashboard({
     recent,
 }: {
     kpis: Kpis;
-    currency_totals?: Array<Kpis & { currency: string; is_default?: boolean }>;
+    converted_totals?: {
+        currency: string;
+        today_sales_formatted: string;
+        month_sales_formatted: string;
+        collected_month_formatted: string;
+        outstanding_formatted: string;
+    };
     currencies?: string[];
     currency?: string;
     default_currency?: string;
@@ -323,6 +329,42 @@ export default function Dashboard({
                     </div>
                 }
             />
+
+            {converted_totals && currencies.length > 1 && (
+                <Card className="mb-5 border-teal-200/70 bg-teal-50/40 px-5 py-3.5 dark:border-teal-900/50 dark:bg-teal-950/20">
+                    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <span className="font-semibold text-teal-800 dark:text-teal-300">
+                            {t('Converted total')} ({converted_totals.currency})
+                        </span>
+                        <div className="flex flex-wrap items-center gap-5 text-xs tabular-nums text-slate-700 dark:text-slate-300">
+                            <span>
+                                {t('Today sales')}:{' '}
+                                <strong className="font-semibold text-slate-900 dark:text-white">
+                                    {converted_totals.today_sales_formatted}
+                                </strong>
+                            </span>
+                            <span>
+                                {t('This month sales')}:{' '}
+                                <strong className="font-semibold text-slate-900 dark:text-white">
+                                    {converted_totals.month_sales_formatted}
+                                </strong>
+                            </span>
+                            <span>
+                                {t('Collected this month')}:{' '}
+                                <strong className="font-semibold text-slate-900 dark:text-white">
+                                    {converted_totals.collected_month_formatted}
+                                </strong>
+                            </span>
+                            <span>
+                                {t('Outstanding')}:{' '}
+                                <strong className="font-semibold text-slate-900 dark:text-white">
+                                    {converted_totals.outstanding_formatted}
+                                </strong>
+                            </span>
+                        </div>
+                    </div>
+                </Card>
+            )}
 
             <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {cards.map((card) => {

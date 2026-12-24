@@ -287,11 +287,13 @@ pub async fn show(mut invoice: Invoice) -> laravel::Result<Page> {
         .sum();
     let balance = invoice.balance(paid);
     let precision = invoice.precision as u32;
+    let currencies = Currency::active_list().await?;
 
     Ok(inertia::render(
         "invoices/Show",
         props! {
             invoice => serialize_invoice(&invoice, paid, balance, current_day, precision),
+            currencies => serialize_currencies(&currencies),
             payment_token => laravel::str::uuid().to_string(),
             today => current_day.to_string(),
         },
@@ -413,6 +415,7 @@ fn serialize_currencies(currencies: &[Currency]) -> Vec<serde_json::Value> {
                 "name": c.name,
                 "symbol": c.symbol,
                 "precision": c.precision,
+                "exchange_rate": c.exchange_rate,
                 "is_default": c.is_default,
             })
         })
@@ -447,10 +450,30 @@ fn serialize_invoice(
         .payments
         .iter()
         .map(|payment| {
+            let pay_cur = payment
+                .currency
+                .as_deref()
+                .unwrap_or(&invoice.currency);
+            let paid_formatted = if pay_cur != invoice.currency {
+                payment.paid_amount.map(|amt| {
+                    money::format_with_precision(
+                        amt,
+                        pay_cur,
+                        money::precision(pay_cur),
+                        &invoice.seller.format,
+                        true,
+                    )
+                })
+            } else {
+                None
+            };
             serde_json::json!({
                 "id": payment.id,
                 "amount": payment.amount,
                 "amount_formatted": invoice.money(payment.amount),
+                "currency": pay_cur,
+                "paid_amount_formatted": paid_formatted,
+                "exchange_rate": payment.exchange_rate,
                 "date": payment.date.to_string(),
                 "method": payment.method,
                 "reference": payment.reference,
@@ -467,6 +490,7 @@ fn serialize_invoice(
         "status": invoice.status(paid, current_day).key(),
         "currency": invoice.currency,
         "precision": precision,
+        "exchange_rate": invoice.exchange_rate,
         "seller": invoice.seller,
         "buyer": invoice.buyer,
         "issue_date": invoice.issue_date.to_string(),

@@ -24,6 +24,7 @@ export default function CurrenciesEdit({
             | 'name'
             | 'symbol'
             | 'precision'
+            | 'exchange_rate'
             | 'active'
             | 'is_default'
             | 'invoice_count'
@@ -38,12 +39,17 @@ export default function CurrenciesEdit({
         name: currency.name,
         symbol: currency.symbol,
         precision: currency.precision,
+        exchange_rate: String(currency.exchange_rate ?? 1),
         active: currency.active,
         is_default: currency.is_default,
     });
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        form.transform((data) => ({
+            ...data,
+            exchange_rate: Number.parseFloat(data.exchange_rate) || 1,
+        }));
         form.put(`/currencies/${currency.id}`);
     };
 
@@ -114,6 +120,21 @@ export default function CurrenciesEdit({
                                 <option value={3}>3 (e.g. 1,500.000)</option>
                                 <option value={4}>4 (e.g. 1,500.0000)</option>
                             </Select>
+                        </Field>
+                        <Field
+                            label={t('Exchange rate')}
+                            error={form.errors.exchange_rate}
+                        >
+                            <Input
+                                type="number"
+                                step="any"
+                                min="0.000001"
+                                inputMode="decimal"
+                                disabled={form.data.is_default}
+                                value={form.data.is_default ? '1' : form.data.exchange_rate}
+                                onChange={(e) => form.setData('exchange_rate', e.target.value)}
+                                required
+                            />
                         </Field>
                     </div>
                     <div className="flex flex-wrap gap-6 pt-1">

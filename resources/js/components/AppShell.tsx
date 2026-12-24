@@ -99,6 +99,12 @@ const ADMIN_NAV: NavItem[] = [
         match: (u) => u.startsWith('/currencies'),
     },
     {
+        href: '/exchange-rates',
+        label: 'Exchange rates',
+        icon: PaymentsIcon,
+        match: (u) => u.startsWith('/exchange-rates'),
+    },
+    {
         href: '/users',
         label: 'Users',
         icon: UsersIcon,

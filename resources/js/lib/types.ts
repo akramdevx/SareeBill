@@ -56,6 +56,7 @@ export interface CurrencyOption {
     name: string;
     symbol: string;
     precision: number;
+    exchange_rate?: number;
     active?: boolean;
     is_default?: boolean;
     invoice_count?: number;

@@ -15,6 +15,7 @@ import {
     Textarea,
 } from '@/components/ui';
 import { useT } from '@/lib/i18n';
+import type { CurrencyOption } from '@/lib/types';
 
 interface Party {
     name: string;
@@ -70,10 +71,12 @@ interface InvoiceDetail {
 
 export default function InvoicesShow({
     invoice,
+    currencies = [],
     payment_token,
     today,
 }: {
     invoice: InvoiceDetail;
+    currencies?: CurrencyOption[];
     payment_token: string;
     today: string;
 }) {
@@ -85,17 +88,56 @@ export default function InvoicesShow({
     const payForm = useForm({
         token: payment_token,
         amount: invoice.balance_decimal,
+        currency: invoice.currency,
+        exchange_rate: '1',
         date: today,
         method: 'cash',
         reference: '',
         notes: '',
     });
 
+    const isCrossCurrency = payForm.data.currency !== invoice.currency;
+    const invCur = currencies.find((c) => c.code === invoice.currency);
+    const handlePayCurrencyChange = (nextCode: string) => {
+        const payCur = currencies.find((c) => c.code === nextCode);
+        if (nextCode === invoice.currency) {
+            payForm.setData((prev) => ({
+                ...prev,
+                currency: nextCode,
+                exchange_rate: '1',
+                amount: invoice.balance_decimal,
+            }));
+            return;
+        }
+        const invRate = invCur?.exchange_rate ?? 1;
+        const payRate = payCur?.exchange_rate ?? 1;
+        const rate = invRate > 0 ? payRate / invRate : 1;
+        const suggested =
+            rate > 0 ? Number.parseFloat(invoice.balance_decimal) / rate : 0;
+        payForm.setData((prev) => ({
+            ...prev,
+            currency: nextCode,
+            exchange_rate: rate.toFixed(6).replace(/\.?0+$/, ''),
+            amount: suggested.toFixed(payCur?.precision ?? 2),
+        }));
+    };
+
+    const settledPreview = isCrossCurrency
+        ? Number.parseFloat(payForm.data.amount || '0') *
+          Number.parseFloat(payForm.data.exchange_rate || '0')
+        : Number.parseFloat(payForm.data.amount || '0');
+
     const cancelForm = useForm({ reason: '' });
     const reverseForm = useForm({ reason: '' });
 
     const submitPay = (e: React.FormEvent) => {
         e.preventDefault();
+        payForm.transform((data) => ({
+            ...data,
+            exchange_rate: isCrossCurrency
+                ? Number.parseFloat(data.exchange_rate) || 1
+                : 1,
+        }));
         payForm.post(`/invoices/${invoice.id}/payments`, {
             onSuccess: () => setPayOpen(false),
         });
@@ -367,7 +409,24 @@ export default function InvoicesShow({
 
             <Modal open={payOpen} title={t('Record payment')} onClose={() => setPayOpen(false)}>
                 <form onSubmit={submitPay} className="space-y-4">
-                    <Field label={t('Amount')} error={payForm.errors.amount}>
+                    {currencies.length > 1 && (
+                        <Field label={t('Payment currency')} error={payForm.errors.currency}>
+                            <Select
+                                value={payForm.data.currency}
+                                onChange={(e) => handlePayCurrencyChange(e.target.value)}
+                            >
+                                {currencies.map((c) => (
+                                    <option key={c.code} value={c.code}>
+                                        {c.code} — {c.symbol}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                    )}
+                    <Field
+                        label={`${t('Amount')} (${payForm.data.currency})`}
+                        error={payForm.errors.amount}
+                    >
                         <Input
                             inputMode="decimal"
                             value={payForm.data.amount}
@@ -375,6 +434,35 @@ export default function InvoicesShow({
                             required
                         />
                     </Field>
+                    {isCrossCurrency && (
+                        <div className="space-y-2 rounded-lg border border-teal-200 bg-teal-50/60 p-3 dark:border-teal-900 dark:bg-teal-950/40">
+                            <Field
+                                label={`${t('Exchange rate')} (1 ${payForm.data.currency} = ? ${invoice.currency})`}
+                                error={payForm.errors.exchange_rate}
+                            >
+                                <Input
+                                    type="number"
+                                    step="any"
+                                    min="0.000001"
+                                    inputMode="decimal"
+                                    value={payForm.data.exchange_rate}
+                                    onChange={(e) =>
+                                        payForm.setData('exchange_rate', e.target.value)
+                                    }
+                                    required
+                                />
+                            </Field>
+                            <p className="text-xs font-medium text-teal-800 dark:text-teal-300">
+                                ≈{' '}
+                                {Number.isFinite(settledPreview)
+                                    ? settledPreview.toLocaleString('en-US', {
+                                          maximumFractionDigits: invCur?.precision ?? 2,
+                                      })
+                                    : '0'}{' '}
+                                {invoice.currency}
+                            </p>
+                        </div>
+                    )}
                     <Field label={t('Date')} error={payForm.errors.date}>
                         <Input
                             type="date"

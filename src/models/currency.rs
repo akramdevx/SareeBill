@@ -10,6 +10,8 @@ pub struct Currency {
     #[default]
     pub precision: i16,
     #[default]
+    pub exchange_rate: f64,
+    #[default]
     pub active: bool,
     #[default]
     pub is_default: bool,

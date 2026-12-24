@@ -25,10 +25,16 @@ pub struct CurrencyInput {
     #[validate(required, max_length(16))]
     pub symbol: String,
     pub precision: i16,
+    #[serde(default = "default_rate")]
+    pub exchange_rate: f64,
     #[serde(default = "default_true")]
     pub active: bool,
     #[serde(default)]
     pub is_default: bool,
+}
+
+fn default_rate() -> f64 {
+    1.0
 }
 
 fn default_true() -> bool {
@@ -153,6 +159,7 @@ pub async fn index(Query(filters): Query<CurrencyFilters>) -> laravel::Result<Pa
             "name": currency.name,
             "symbol": currency.symbol,
             "precision": currency.precision,
+            "exchange_rate": currency.exchange_rate,
             "active": currency.active,
             "is_default": currency.is_default,
             "invoice_count": invoice_count,
@@ -189,6 +196,13 @@ pub async fn store(Valid(form): Valid<CurrencyInput>) -> laravel::Result<Redirec
 
     let make_default = form.is_default;
     let active = if make_default { true } else { form.active };
+    let exchange_rate = if make_default {
+        1.0
+    } else if form.exchange_rate.is_finite() && form.exchange_rate > 0.0 {
+        form.exchange_rate
+    } else {
+        invalid!(exchange_rate => lang::get!("Enter a positive exchange rate."));
+    };
 
     let currency = db::transaction(async |_| {
         let currency = create!(Currency {
@@ -196,6 +210,7 @@ pub async fn store(Valid(form): Valid<CurrencyInput>) -> laravel::Result<Redirec
             name: form.name.trim(),
             symbol: form.symbol.trim(),
             precision: form.precision,
+            exchange_rate,
             active,
             is_default: make_default,
         })
@@ -224,6 +239,7 @@ pub async fn edit(currency: Currency) -> laravel::Result<Page> {
                 "name": currency.name,
                 "symbol": currency.symbol,
                 "precision": currency.precision,
+                "exchange_rate": currency.exchange_rate,
                 "active": currency.active,
                 "is_default": currency.is_default,
                 "invoice_count": invoice_count,
@@ -254,6 +270,13 @@ pub async fn update(mut currency: Currency, Valid(form): Valid<CurrencyInput>) -
     if currency.is_default && !form.active {
         invalid!(active => lang::get!("The default currency must remain active."));
     }
+    let exchange_rate = if make_default {
+        1.0
+    } else if form.exchange_rate.is_finite() && form.exchange_rate > 0.0 {
+        form.exchange_rate
+    } else {
+        invalid!(exchange_rate => lang::get!("Enter a positive exchange rate."));
+    };
 
     db::transaction(async |_| {
         update!(currency {
@@ -261,6 +284,7 @@ pub async fn update(mut currency: Currency, Valid(form): Valid<CurrencyInput>) -
             name: form.name.trim(),
             symbol: form.symbol.trim(),
             precision: form.precision,
+            exchange_rate,
             active,
             is_default: make_default,
         })

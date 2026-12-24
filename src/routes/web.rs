@@ -3,8 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, currencies, customers, dashboard, invoice_actions, invoices, locale, payments, products,
-    reports, roles, search, settings, users,
+    auth, currencies, customers, dashboard, exchange_rates, invoice_actions, invoices, locale,
+    payments, products, reports, roles, search, settings, users,
 };
 use crate::http::middleware::ensure_owner;
 
@@ -92,6 +92,11 @@ pub fn routes(route: &mut Router) {
         route.put("/currencies/{currency}", currencies::update);
         route.post("/currencies/{currency}/default", currencies::make_default);
         route.delete("/currencies/{currency}", currencies::destroy);
+
+        // Exchange Rates & Conversion
+        route.get("/exchange-rates", exchange_rates::index);
+        route.post("/exchange-rates", exchange_rates::store);
+        route.delete("/exchange-rates/{exchange_rate}", exchange_rates::destroy);
 
         // Settings
         route.get("/settings", settings::edit);
