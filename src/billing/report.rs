@@ -1,3 +1,5 @@
+use std::collections::{BTreeMap, HashMap};
+
 use laravel::db::{self, col};
 use laravel::pagination::Paginator;
 use laravel::prelude::*;
@@ -5,7 +7,7 @@ use laravel::time::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use super::money;
-use crate::models::{Invoice, Payment, Setting};
+use crate::models::{Currency, Invoice, Payment, Setting};
 
 /// How many rows a report page shows.
 pub const PER_PAGE: u64 = 25;
@@ -60,7 +62,139 @@ pub struct Report {
     pub currency: Option<String>,
 }
 
+/// Totals for a report grouped by currency (plus an optional converted total in the default currency).
+#[derive(Clone, Debug, Serialize)]
+pub struct ReportTotals {
+    pub by_currency: Vec<CurrencyTotal>,
+    pub converted: Option<CurrencyTotal>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct CurrencyTotal {
+    pub currency: String,
+    pub count: usize,
+    pub total_formatted: String,
+    pub balance_formatted: String,
+}
+
 impl Report {
+    /// Computes totals across ALL matching records (not just the current page), grouped by currency.
+    pub async fn totals(&self) -> laravel::Result<ReportTotals> {
+        let settings = Setting::current().await?;
+        let currencies = Currency::query().get().await?;
+        let rate_map: HashMap<String, f64> = currencies
+            .iter()
+            .map(|c| (c.code.clone(), c.exchange_rate))
+            .collect();
+        let prec_map: HashMap<String, u32> = currencies
+            .iter()
+            .map(|c| (c.code.clone(), c.precision as u32))
+            .collect();
+        let default_prec = prec_map
+            .get(&settings.currency)
+            .copied()
+            .unwrap_or_else(|| money::precision(&settings.currency));
+
+        // BTreeMap<currency, (precision, count, total_minor, balance_minor)>
+        let mut buckets: BTreeMap<String, (u32, usize, i64, i64)> = BTreeMap::new();
+
+        match self.kind {
+            Kind::Balances => {
+                for row in self.balances().get::<Balance>().await? {
+                    let entry = buckets
+                        .entry(row.currency.clone())
+                        .or_insert((row.precision as u32, 0, 0, 0));
+                    entry.1 += 1;
+                    entry.3 += row.outstanding;
+                }
+            }
+            Kind::Payments => {
+                for payment in self.payments().get().await? {
+                    if payment.reversed_at.is_some() {
+                        continue;
+                    }
+                    let code = payment.invoice.currency.clone();
+                    let prec = payment.invoice.precision as u32;
+                    let entry = buckets.entry(code).or_insert((prec, 0, 0, 0));
+                    entry.1 += 1;
+                    entry.2 += payment.amount;
+                }
+            }
+            _ => {
+                for invoice in self.invoices().get().await? {
+                    let paid = invoice.collected();
+                    let entry = buckets
+                        .entry(invoice.currency.clone())
+                        .or_insert((invoice.precision as u32, 0, 0, 0));
+                    entry.1 += 1;
+                    entry.2 += invoice.total;
+                    entry.3 += invoice.balance(paid);
+                }
+            }
+        }
+
+        let mut conv_count = 0usize;
+        let mut conv_total = 0i64;
+        let mut conv_balance = 0i64;
+
+        let by_currency: Vec<CurrencyTotal> = buckets
+            .into_iter()
+            .map(|(code, (prec, count, total, balance))| {
+                let rate = rate_map.get(&code).copied().unwrap_or(1.0);
+                conv_count += count;
+                conv_total += money::convert_minor(total, prec, default_prec, rate).unwrap_or(0);
+                conv_balance += money::convert_minor(balance, prec, default_prec, rate).unwrap_or(0);
+
+                CurrencyTotal {
+                    total_formatted: money::format_with_precision(
+                        total,
+                        &code,
+                        prec,
+                        &settings.format,
+                        true,
+                    ),
+                    balance_formatted: money::format_with_precision(
+                        balance,
+                        &code,
+                        prec,
+                        &settings.format,
+                        true,
+                    ),
+                    currency: code,
+                    count,
+                }
+            })
+            .collect();
+
+        let converted = if by_currency.len() > 1 {
+            Some(CurrencyTotal {
+                currency: settings.currency.clone(),
+                count: conv_count,
+                total_formatted: money::format_with_precision(
+                    conv_total,
+                    &settings.currency,
+                    default_prec,
+                    &settings.format,
+                    true,
+                ),
+                balance_formatted: money::format_with_precision(
+                    conv_balance,
+                    &settings.currency,
+                    default_prec,
+                    &settings.format,
+                    true,
+                ),
+            })
+        } else {
+            None
+        };
+
+        Ok(ReportTotals {
+            by_currency,
+            converted,
+        })
+    }
+
     pub fn title(&self) -> String {
         laravel::lang::get!(self.kind.key())
     }

@@ -15,10 +15,23 @@ import {
 import { useT } from '@/lib/i18n';
 import type { CurrencyOption, Paginator } from '@/lib/types';
 
+interface CurrencyTotal {
+    currency: string;
+    count: number;
+    total_formatted: string;
+    balance_formatted: string;
+}
+
+interface ReportTotals {
+    by_currency: CurrencyTotal[];
+    converted: CurrencyTotal | null;
+}
+
 export default function ReportsIndex({
     title,
     headings,
     rows,
+    totals,
     types,
     currencies = [],
     filters,
@@ -26,6 +39,7 @@ export default function ReportsIndex({
     title: string;
     headings: string[];
     rows: Paginator<string[]>;
+    totals?: ReportTotals;
     types: Array<{ value: string; label: string }>;
     currencies?: CurrencyOption[];
     filters: { type: string; from: string | null; to: string | null; currency?: string };
@@ -103,6 +117,65 @@ export default function ReportsIndex({
                 </form>
             </Card>
 
+            {totals && totals.by_currency.length > 0 && (
+                <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {totals.by_currency.map((item) => (
+                        <Card key={item.currency} className="p-4">
+                            <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                                <span>
+                                    {t('Total')} ({item.currency})
+                                </span>
+                                <span className="tabular-nums">{item.count}</span>
+                            </div>
+                            {filters.type !== 'balances' && (
+                                <p className="mt-1.5 text-lg font-bold text-slate-900 tabular-nums dark:text-white">
+                                    {item.total_formatted}
+                                </p>
+                            )}
+                            {filters.type !== 'payments' && (
+                                <p
+                                    className={`mt-1 text-xs tabular-nums ${
+                                        filters.type === 'balances'
+                                            ? 'text-lg font-bold text-slate-900 dark:text-white'
+                                            : 'text-slate-500 dark:text-slate-400'
+                                    }`}
+                                >
+                                    {filters.type === 'balances' ? '' : `${t('Balance')}: `}
+                                    {item.balance_formatted}
+                                </p>
+                            )}
+                        </Card>
+                    ))}
+                    {totals.converted && (
+                        <Card className="border-teal-200/80 bg-teal-50/50 p-4 dark:border-teal-900/60 dark:bg-teal-950/30">
+                            <div className="flex items-center justify-between text-xs font-semibold text-teal-700 dark:text-teal-300">
+                                <span>
+                                    {t('Converted total')} ({totals.converted.currency})
+                                </span>
+                                <span className="tabular-nums">{totals.converted.count}</span>
+                            </div>
+                            {filters.type !== 'balances' && (
+                                <p className="mt-1.5 text-lg font-bold text-teal-900 tabular-nums dark:text-teal-100">
+                                    {totals.converted.total_formatted}
+                                </p>
+                            )}
+                            {filters.type !== 'payments' && (
+                                <p
+                                    className={`mt-1 text-xs tabular-nums ${
+                                        filters.type === 'balances'
+                                            ? 'text-lg font-bold text-teal-900 dark:text-teal-100'
+                                            : 'text-teal-700/80 dark:text-teal-300/80'
+                                    }`}
+                                >
+                                    {filters.type === 'balances' ? '' : `${t('Balance')}: `}
+                                    {totals.converted.balance_formatted}
+                                </p>
+                            )}
+                        </Card>
+                    )}
+                </div>
+            )}
+
             <Card>
                 {rows.data.length === 0 ? (
                     <EmptyState />
@@ -135,6 +208,44 @@ export default function ReportsIndex({
                                     </tr>
                                 ))}
                             </tbody>
+                            {totals && totals.by_currency.length === 1 && (
+                                <tfoot className="border-t-2 border-slate-200 bg-slate-50/70 text-sm font-bold text-slate-900 dark:border-slate-700 dark:bg-slate-800/40 dark:text-white">
+                                    <tr>
+                                        {filters.type === 'balances' ? (
+                                            <>
+                                                <td className="px-4 py-3" colSpan={2}>
+                                                    {t('Total')} ({totals.by_currency[0].count})
+                                                </td>
+                                                <td className="px-4 py-3 tabular-nums">
+                                                    {totals.by_currency[0].balance_formatted}
+                                                </td>
+                                            </>
+                                        ) : filters.type === 'payments' ? (
+                                            <>
+                                                <td className="px-4 py-3" colSpan={4}>
+                                                    {t('Total')} ({totals.by_currency[0].count})
+                                                </td>
+                                                <td className="px-4 py-3 tabular-nums">
+                                                    {totals.by_currency[0].total_formatted}
+                                                </td>
+                                                <td className="px-4 py-3" />
+                                            </>
+                                        ) : (
+                                            <>
+                                                <td className="px-4 py-3" colSpan={4}>
+                                                    {t('Total')} ({totals.by_currency[0].count})
+                                                </td>
+                                                <td className="px-4 py-3 tabular-nums">
+                                                    {totals.by_currency[0].total_formatted}
+                                                </td>
+                                                <td className="px-4 py-3 tabular-nums">
+                                                    {totals.by_currency[0].balance_formatted}
+                                                </td>
+                                            </>
+                                        )}
+                                    </tr>
+                                </tfoot>
+                            )}
                         </table>
                     </div>
                 )}

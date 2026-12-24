@@ -48,6 +48,7 @@ fn build_report(query: &ReportQuery) -> laravel::Result<Report> {
 pub async fn index(Query(query): Query<ReportQuery>) -> laravel::Result<Page> {
     let report = build_report(&query)?;
     let page = report.page().await?;
+    let totals = report.totals().await?;
     let currencies = Currency::query().order_by(Currency::code).get().await?;
 
     Ok(inertia::render(
@@ -56,6 +57,7 @@ pub async fn index(Query(query): Query<ReportQuery>) -> laravel::Result<Page> {
             title => report.title(),
             headings => report.headings(),
             rows => page,
+            totals => totals,
             currencies => currencies.into_iter().map(|c| serde_json::json!({
                 "code": c.code,
                 "name": c.name,

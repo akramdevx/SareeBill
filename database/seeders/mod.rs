@@ -106,25 +106,20 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
 
-        let customer_names = [
-            "River Street Café",
-            "مكتبة النور",
-            "Juniper Works",
-            "متجر الورد",
-            "Maple & Co.",
-        ];
-        let product_names = [
-            "Menu design",
-            "تصميم غلاف",
-            "Art prints",
-            "بطاقة هدية",
-            "Consultation",
+        let demos: &[(&str, &str, &str, &str, &str, &str, i64, bool, Option<(&str, &str)>)] = &[
+            // (customer, product, kind, currency, qty, unit_price, product_price_minor, issue, payment(amount, method))
+            ("River Street Café", "Menu design", "service", "YER", "2", "15000", 15_000, true, None),
+            ("مكتبة النور", "تصميم غلاف", "service", "YER", "2", "10000", 10_000, true, Some(("21000", "bank"))),
+            ("Juniper Works", "Art prints", "product", "SAR", "5", "120", 12_000, false, None),
+            ("متجر الورد", "بطاقة هدية", "product", "SAR", "10", "50", 5_000, true, Some(("250", "cash"))),
+            ("Maple & Co.", "Consultation", "service", "USD", "3", "100", 10_000, true, Some(("150", "card"))),
+            ("شركة الأفق للتقنية", "تطوير موقع إلكتروني", "service", "USD", "1", "500", 50_000, true, None),
         ];
 
         let base_day = today();
 
-        for (i, (customer_name, product_name)) in
-            customer_names.into_iter().zip(product_names).enumerate()
+        for (i, &(customer_name, product_name, kind, cur, qty, unit_price, product_price_minor, issue, payment)) in
+            demos.iter().enumerate()
         {
             let customer = create!(Customer {
                 name: customer_name,
@@ -132,12 +127,12 @@ pub async fn database() -> laravel::Result<()> {
             })
             .await?;
 
-            let kind = if i < 2 || i == 4 { "service" } else { "product" };
             let product = create!(Product {
                 name: product_name,
                 unit: "pc",
                 kind,
-                price: ((i + 1) * 2500) as i64,
+                currency: Some(cur.to_owned()),
+                price: product_price_minor,
                 sku: Some(format!("DEMO-{}", i + 1)),
             })
             .await?;
@@ -145,7 +140,7 @@ pub async fn database() -> laravel::Result<()> {
             let issue_date = if i == 0 {
                 base_day - 20.days()
             } else {
-                base_day - (4 - i as i64).days()
+                base_day - (5 - i as i64).days()
             };
             let due_date = if i == 0 {
                 base_day - 6.days()
@@ -156,7 +151,7 @@ pub async fn database() -> laravel::Result<()> {
             let invoice = actions::save(
                 &InvoiceData {
                     token: str::uuid7(),
-                    currency: currency.clone(),
+                    currency: cur.to_owned(),
                     customer_id: Some(customer.id),
                     issue_date,
                     due_date: Some(due_date),
@@ -166,8 +161,8 @@ pub async fn database() -> laravel::Result<()> {
                         product_id: Some(product.id),
                         description: product.name.clone(),
                         unit: Some(product.unit.clone()),
-                        quantity: "2".to_owned(),
-                        price: ((i + 1) * 25).to_string(),
+                        quantity: qty.to_owned(),
+                        price: unit_price.to_owned(),
                     }],
                     discount_type: "fixed".to_owned(),
                     discount_value: "0".to_owned(),
@@ -175,17 +170,11 @@ pub async fn database() -> laravel::Result<()> {
                     revision: None,
                 },
                 None,
-                i != 2,
+                issue,
             )
             .await?;
 
-            if i == 1 || i == 4 {
-                let (amount, method) = if i == 1 {
-                    ("105", "bank")
-                } else {
-                    ("150", "cash")
-                };
-
+            if let Some((amount, method)) = payment {
                 actions::pay(
                     invoice.id,
                     &PaymentData {
