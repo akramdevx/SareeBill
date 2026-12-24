@@ -307,7 +307,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </div>
                 <div className="min-w-0">
                     <span className="block truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
-                        {props.name || 'SareeBill'}
+                        {locale === 'ar' ? 'سريع بيل' : props.name || 'SareeBill'}
                     </span>
                     <span className="block truncate text-[11px] font-medium text-slate-400 dark:text-slate-500">
                         {t('Invoicing')}

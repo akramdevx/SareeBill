@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/react';
 import type { Dir, Locale, SharedProps } from './types';
 
 const AR: Record<string, string> = {
+    'SareeBill': 'سريع بيل',
     'Invoicing': 'الفوترة',
     'Administration': 'الإدارة',
     'Dashboard': 'لوحة التحكم',
