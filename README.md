@@ -1,54 +1,72 @@
 # SareeBill
-A lightweight, open-source invoice kit built for small shops and local businesses to create, print, and share clean invoices in seconds.
 
-## About SareeBill
+A lightweight, open-source invoicing application built with **Laravel for Rust** (`axum`, `tokio`, `sqlx`, PostgreSQL) and **Inertia v3 + React 19 + TypeScript + Tailwind CSS v4**.
 
-**SareeBill** is a simple, lightweight, and open-source invoice kit designed specifically for small shops, local merchants, and independent businesses. 
+Migrated from InvoiceKit with exact integer minor-unit arithmetic (`i128` intermediates), immutable issued invoices & payments, bilingual English/Arabic UI (LTR/RTL), thermal receipt & A4 printing, and Chromium PDF export.
 
-Most invoicing tools are bloated with complex accounting features, subscriptions, and steep learning curves. SareeBill focuses on the essentials: creating clean, professional invoices quickly—with zero friction.
+## Features
 
-### Why SareeBill?
-- **Simple & Fast:** Generate and print/export invoices in just a few clicks.
-- **Shop-Friendly:** Built around the everyday needs of retail stores and local businesses.
-- **Lightweight & Self-Hostable:** Easy to run locally or deploy on your own server.
-- **Customizable:** Clean templates that you can easily adapt to your brand, currency, and language.
-- **Open Source:** Free to use, modify, and contribute to under the MIT License.
+- **Exact Money & Tax Engine**: 0/2/3 decimal currencies (`JPY`, `USD`, `KWD`, etc.), half-up rounding, fixed or percentage discounts, and tax calculation with no floating-point drift.
+- **Immutable Ledger**: Issued invoices and payments cannot be modified or deleted. Supports draft editing with optimistic revision checks, idempotency tokens, invoice cancellation (when unpaid), and payment reversal.
+- **Owner-Only Access**: Single business owner (`is_owner = true`) created via `invoice:owner`. Staff accounts are managed under Users & Roles.
+- **Bilingual EN / AR (RTL/LTR)**: Arabic default with live switching (`POST /locale`), persisted in `settings.locale` for the owner and session for guests.
+- **Reports & CSV Export**: Sales, paid, open, customer balances, and payment history reports with UTF-8 BOM CSV export and spreadsheet formula sanitization.
+- **Printing & PDF**: Printable HTML for `A4`, `80mm`, and `58mm` thermal receipts with strict CSP headers, embedded logo data URIs, and headless Chromium PDF rendering via `CHROME_PATH`.
 
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+## Local Development
 
-## About Laravel
+### Prerequisites
+- Rust `1.99+`
+- Node `22+`
+- PostgreSQL `16+`
+- Optional: Chromium / Chrome for PDF export (`CHROME_PATH=/path/to/chromium`)
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+### Setup
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+```bash
+cp .env.example .env
+cargo run -- key:generate
+cargo run -- migrate
+cargo run -- invoice:owner   # Create the single business owner account
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+To load the optional demo dataset (local/testing only, requires an empty ledger):
 
-## Learning Laravel
+```bash
+cargo run -- db:seed
+```
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+Start the dev server and Vite frontend:
 
-## Contributing
+```bash
+npm install
+npm run dev
+```
 
-We welcome bug reports and feature ideas as [issues](https://github.com/laravel/rust/issues). This repository doesn't accept pull requests from outside contributors. Instead, once the Laravel team approves an issue, an agent makes the change and opens the pull request. To learn what makes a good issue and what happens after you open one, check out the [contribution guide](CONTRIBUTING.md).
+## Verification Commands
 
-## Code of Conduct
+```bash
+# Rust
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# Frontend
+npm run types:check
+npm run check
+npm run build
+```
 
-## Security Vulnerabilities
+## Docker Deployment
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+```bash
+export APP_KEY="$(openssl rand -base64 32)"
+docker compose up -d --build
+docker compose exec app sareebill invoice:owner
+```
+
+The application listens on `http://localhost:8000` and runs pending migrations automatically on startup.
 
 ## License
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MIT

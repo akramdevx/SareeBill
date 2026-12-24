@@ -5,12 +5,12 @@ use laravel::str::Uuid;
 use laravel::time::{civil::Date, today};
 
 use super::{calculator, invalid, money};
-use crate::models::{Customer, Invoice, InvoiceItem, Payment, Party, Product, Seller, Setting};
+use crate::models::{Currency, Customer, Invoice, InvoiceItem, Party, Payment, Product, Seller, Setting};
 
 /// Everything the invoice form submits, after its fields have been validated.
 pub struct InvoiceData {
     pub token: Uuid,
-    /// The currency the form displayed, which must still be the business's currency.
+    /// The currency chosen for this invoice (validated against the `currencies` table).
     pub currency: String,
     pub customer_id: Option<i64>,
     pub issue_date: Date,
@@ -33,6 +33,10 @@ pub struct PaymentData {
     pub method: String,
     pub reference: Option<String>,
     pub notes: Option<String>,
+    /// Optional currency the customer paid in (defaults to the invoice's currency).
+    pub paid_currency: Option<String>,
+    /// Exchange rate: 1 unit of `paid_currency` equals `exchange_rate` units of `invoice.currency`.
+    pub exchange_rate: Option<f64>,
 }
 
 /// A billing action was no longer allowed, or the record changed underneath the form.
@@ -44,11 +48,7 @@ fn conflict() -> laravel::Error {
 }
 
 fn check(allowed: bool) -> laravel::Result<()> {
-    if allowed {
-        Ok(())
-    } else {
-        Err(conflict())
-    }
+    if allowed { Ok(()) } else { Err(conflict()) }
 }
 
 async fn lock_settings() -> laravel::Result<Setting> {
@@ -103,9 +103,19 @@ pub async fn save(data: &InvoiceData, draft: Option<&Invoice>, issue: bool) -> l
 
             check(invoice.number.is_none() && invoice.revision == revision)?;
         }
-        check(data.currency == settings.currency)?;
+        let requested_code = data.currency.trim().to_uppercase();
+        let currency = Currency::find_by_code(&requested_code)
+            .await?
+            .ok_or_else(|| invalid("currency", laravel::lang::get!("The selected currency is invalid.")))?;
+        let keeping_existing = draft.as_ref().is_some_and(|inv| inv.currency == currency.code);
+        if !currency.active && !keeping_existing {
+            return Err(invalid(
+                "currency",
+                laravel::lang::get!("This currency is inactive and cannot be used for new invoices."),
+            ));
+        }
 
-        let precision = money::precision(&settings.currency);
+        let precision = currency.precision as u32;
         let totals = calculator::calculate(
             &calculator::Amounts {
                 items: &data.items,
@@ -170,8 +180,9 @@ pub async fn save(data: &InvoiceData, draft: Option<&Invoice>, issue: bool) -> l
                 customer_id: customer.as_ref().map(|customer| customer.id),
                 seller,
                 buyer,
-                currency: settings.currency.clone(),
+                currency: currency.code.clone(),
                 precision: precision as i16,
+                exchange_rate: currency.exchange_rate,
                 discount_type: totals.discount_type.clone(),
                 subtotal: totals.subtotal,
                 discount_value: totals.discount_value,
@@ -201,8 +212,9 @@ pub async fn save(data: &InvoiceData, draft: Option<&Invoice>, issue: bool) -> l
                 customer_id: customer.as_ref().map(|customer| customer.id),
                 seller,
                 buyer,
-                currency: settings.currency.clone(),
+                currency: currency.code.clone(),
                 precision: precision as i16,
+                exchange_rate: currency.exchange_rate,
                 discount_type: totals.discount_type.clone(),
                 subtotal: totals.subtotal,
                 discount_value: totals.discount_value,
@@ -320,16 +332,62 @@ pub async fn pay(invoice_id: i64, data: &PaymentData) -> laravel::Result<Payment
             ));
         }
 
-        let digits = invoice.precision as u32;
-        let amount = money::parse(&data.amount, digits).ok_or_else(|| {
-            invalid(
-                "amount",
-                laravel::lang::get!("Enter a non-negative number with up to :digits decimal places.", digits = digits),
-            )
-        })?;
+        let inv_precision = invoice.precision as u32;
+        let requested_currency = data
+            .paid_currency
+            .as_deref()
+            .map(|c| c.trim().to_uppercase())
+            .filter(|c| !c.is_empty())
+            .unwrap_or_else(|| invoice.currency.clone());
+
+        let (paid_currency, paid_amount, exchange_rate, settled_amount) =
+            if requested_currency == invoice.currency {
+                let amt = money::parse(&data.amount, inv_precision).ok_or_else(|| {
+                    invalid(
+                        "amount",
+                        laravel::lang::get!(
+                            "Enter a non-negative number with up to :digits decimal places.",
+                            digits = inv_precision
+                        ),
+                    )
+                })?;
+                (invoice.currency.clone(), amt, 1.0, amt)
+            } else {
+                let pay_cur = Currency::find_by_code(&requested_currency)
+                    .await?
+                    .ok_or_else(|| invalid("currency", laravel::lang::get!("The selected currency is invalid.")))?;
+                let inv_cur = Currency::find_by_code(&invoice.currency).await?;
+                let pay_prec = pay_cur.precision as u32;
+                let paid_amt = money::parse(&data.amount, pay_prec).ok_or_else(|| {
+                    invalid(
+                        "amount",
+                        laravel::lang::get!(
+                            "Enter a non-negative number with up to :digits decimal places.",
+                            digits = pay_prec
+                        ),
+                    )
+                })?;
+
+                // Default rate: (pay_cur value in default) / (inv_cur value in default).
+                let inv_to_default = inv_cur.map(|c| c.exchange_rate).unwrap_or(invoice.exchange_rate);
+                let rate = data
+                    .exchange_rate
+                    .filter(|r| r.is_finite() && *r > 0.0)
+                    .unwrap_or_else(|| {
+                        if inv_to_default > 0.0 {
+                            pay_cur.exchange_rate / inv_to_default
+                        } else {
+                            1.0
+                        }
+                    });
+                let settled = money::convert_minor(paid_amt, pay_prec, inv_precision, rate)
+                    .ok_or_else(|| invalid("amount", laravel::lang::get!("Could not convert this amount.")))?;
+                (pay_cur.code, paid_amt, rate, settled)
+            };
+
         let balance = invoice.balance(collected(invoice.id).await?);
 
-        if amount == 0 || amount > balance {
+        if settled_amount == 0 || settled_amount > balance {
             return Err(invalid(
                 "amount",
                 laravel::lang::get!("Enter a positive payment no larger than the outstanding amount."),
@@ -338,7 +396,10 @@ pub async fn pay(invoice_id: i64, data: &PaymentData) -> laravel::Result<Payment
 
         let payment = create!(invoice.payments() {
             token: data.token,
-            amount,
+            amount: settled_amount,
+            currency: paid_currency,
+            paid_amount,
+            exchange_rate,
             date: data.date,
             method: data.method.clone(),
             reference: data.reference.clone(),

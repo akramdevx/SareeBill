@@ -11,6 +11,7 @@ pub struct Product {
     pub description: Option<String>,
     pub unit: String,
     pub price: i64,
+    pub currency: Option<String>,
     #[default]
     pub active: bool,
     pub created_at: Option<Timestamp>,

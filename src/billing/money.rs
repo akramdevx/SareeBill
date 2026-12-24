@@ -1,9 +1,9 @@
 //! Money is stored as integer minor units. Every rate (tax, discount percentage) is a
 //! basis-point style integer too, so `500` means `5.00%`.
 
-/// The currencies the settings page offers.
-pub const CURRENCIES: [&str; 17] = [
-    "USD", "EUR", "GBP", "SAR", "AED", "EGP", "JOD", "KWD", "BHD", "OMR", "JPY", "CAD", "AUD", "MAD", "QAR",
+/// The built-in fallback currencies before querying the `currencies` table.
+pub const CURRENCIES: [&str; 18] = [
+    "YER", "SAR", "USD", "EUR", "GBP", "AED", "EGP", "JOD", "KWD", "BHD", "OMR", "JPY", "CAD", "AUD", "MAD", "QAR",
     "IQD", "TND",
 ];
 
@@ -15,7 +15,7 @@ const WHOLE_DIGITS: usize = 12;
 
 pub fn precision(currency: &str) -> u32 {
     match currency {
-        "JPY" => 0,
+        "YER" | "JPY" => 0,
         "JOD" | "KWD" | "BHD" | "OMR" | "IQD" | "TND" => 3,
         _ => 2,
     }
@@ -31,9 +31,7 @@ pub fn parse(value: &str, precision: u32) -> Option<i64> {
     let digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
 
     let fraction = match fraction {
-        Some(fraction) if precision == 0 || fraction.len() > precision as usize || !digits(fraction) => {
-            return None
-        }
+        Some(fraction) if precision == 0 || fraction.len() > precision as usize || !digits(fraction) => return None,
         Some(fraction) => Some(fraction),
         None => None,
     };
@@ -70,7 +68,12 @@ pub fn trim(minor: i64, precision: u32) -> String {
 
 /// Formats minor units for people: `"12.50 USD"` or `"USD 12.50"`, grouped with commas.
 pub fn format(minor: i64, currency: &str, position: &str, grouped: bool) -> String {
-    let mut amount = decimal(minor, precision(currency));
+    format_with_precision(minor, currency, precision(currency), position, grouped)
+}
+
+/// Formats minor units using an explicit decimal precision (from the `currencies` table or invoice snapshot).
+pub fn format_with_precision(minor: i64, currency: &str, decimals: u32, position: &str, grouped: bool) -> String {
+    let mut amount = decimal(minor, decimals);
 
     if grouped {
         let (whole, fraction) = amount.split_once('.').unwrap_or((&amount, ""));
@@ -105,12 +108,23 @@ pub fn rounded(amount: i64, factor: i64, scale: i64) -> Option<i64> {
     i64::try_from(result).ok().filter(|result| *result <= LIMIT)
 }
 
-fn sign(minor: i64) -> &'static str {
-    if minor < 0 {
-        "-"
-    } else {
-        ""
+/// Converts minor units from one currency precision to another using `rate`
+/// (where `1` unit of source currency equals `rate` units of target currency).
+pub fn convert_minor(amount_minor: i64, from_precision: u32, to_precision: u32, rate: f64) -> Option<i64> {
+    if !rate.is_finite() || rate <= 0.0 {
+        return None;
     }
+    let from_factor = 10_f64.powi(from_precision as i32);
+    let to_factor = 10_f64.powi(to_precision as i32);
+    let converted = ((amount_minor as f64) / from_factor * rate * to_factor).round();
+    if !converted.is_finite() || converted.abs() > LIMIT as f64 {
+        return None;
+    }
+    Some(converted as i64)
+}
+
+fn sign(minor: i64) -> &'static str {
+    if minor < 0 { "-" } else { "" }
 }
 
 #[cfg(test)]

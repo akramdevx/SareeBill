@@ -1,1 +1,17 @@
+pub mod auth;
+pub mod currencies;
+pub mod customers;
+pub mod dashboard;
+pub mod exchange_rates;
+pub mod invoice_actions;
+pub mod invoices;
+pub mod locale;
+pub mod payments;
+pub mod products;
+pub mod quick_create;
+pub mod reports;
+pub mod roles;
+pub mod search;
+pub mod settings;
+pub mod users;
 pub mod welcome;

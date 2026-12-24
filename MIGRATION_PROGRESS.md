@@ -15,13 +15,13 @@ Migrating **InvoiceKit** (`/Users/akramghaleb/WebProjects/akramdevx/InvoiceKit`,
   - Billing transactional actions (`src/billing/actions.rs`): `save`, `duplicate`, `cancel`, `pay`, `reverse` with `FOR UPDATE` locking, idempotency tokens, optimistic revision check, and immutable issued invoices/payments.
   - Reporting & CSV export (`src/billing/report.rs`) with UTF-8 BOM and formula-injection escaping.
   - Translations (`lang/ar.json` using `laravel::lang::get!`) covering full `en` and `ar` strings from InvoiceKit.
-- [ ] **Phase 2 — Authentication, Authorization & Console Commands**
+- [x] **Phase 2 — Authentication, Authorization & Console Commands**
   - Session login/logout & profile management (`src/http/handlers/auth.rs`).
   - Owner authorization middleware & policies (`is_owner`).
   - `invoice:owner` console command (`src/console/owner.rs`).
   - Locale switching (session for guests, `settings.locale` for authenticated owner).
   - Seeders (`database/seeders/mod.rs`).
-- [ ] **Phase 3 — HTTP Handlers & Routes**
+- [x] **Phase 3 — HTTP Handlers & Routes**
   - Dashboard (KPIs, 14-day sales/collections trend, overdue invoices, recent invoices).
   - Invoices (index with status/customer/search filters, create, store, edit, update, issue, duplicate, cancel, pay, preview, pdf).
   - Customers (index with outstanding balance, create, store, edit, update + invoice history).
@@ -31,7 +31,7 @@ Migrating **InvoiceKit** (`/Users/akramghaleb/WebProjects/akramdevx/InvoiceKit`,
   - Users & Roles (owner-only CRUD, cannot delete owner).
   - Settings (business details, logo upload, defaults, currency locking).
   - Printable invoice HTML (`a4`, `80mm`, `58mm`, `en`/`ar`) and PDF rendering via Chromium.
-- [ ] **Phase 4 — React + TypeScript + Tailwind Frontend**
+- [x] **Phase 4 — React + TypeScript + Tailwind Frontend**
   - App shell with RTL/LTR support, sidebar groups (Invoicing / Administration), theme toggle, language switch.
   - Login & Profile pages.
   - Dashboard page with KPI cards, 14-day SVG trend chart, overdue table, recent invoices table.
@@ -42,7 +42,7 @@ Migrating **InvoiceKit** (`/Users/akramghaleb/WebProjects/akramdevx/InvoiceKit`,
   - Reports page (filter form, table, pagination, CSV export link).
   - Users & Roles pages (List, Create, Edit, Delete).
   - Settings page (seller details, logo upload, defaults, currency lock).
-- [ ] **Phase 5 — Verification, Tests & Production Readiness**
+- [x] **Phase 5 — Verification, Tests & Production Readiness**
   - Unit tests: arithmetic, rounding, precision (0/2/3 decimals), CSV formula sanitization.
   - Feature tests: auth, owner guard, customers, products, invoice lifecycle (draft/update/issue/duplicate/cancel/immutability), payments (partial/full/overpay/reverse/idempotency), reports & CSV, settings & currency lock, users & roles, printable document preview.
   - `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`.

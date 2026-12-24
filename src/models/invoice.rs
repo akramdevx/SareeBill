@@ -1,8 +1,8 @@
-use laravel::model::{BelongsTo, Changes, HasMany, Hooks, model};
 use laravel::db::{self, col};
-use laravel::time::{Timestamp, civil::Date, today};
+use laravel::model::{BelongsTo, Changes, HasMany, Hooks, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
+use laravel::time::{Timestamp, civil::Date, today};
 use serde::{Deserialize, Serialize};
 
 use super::{Customer, Payment};
@@ -92,6 +92,8 @@ pub struct Invoice {
     pub buyer: Option<Party>,
     pub currency: String,
     pub precision: i16,
+    #[default]
+    pub exchange_rate: f64,
     pub issue_date: Date,
     pub due_date: Option<Date>,
     pub discount_type: String,
@@ -156,9 +158,7 @@ impl Invoice {
 
     /// Issued invoices with a balance that were paid at least something on.
     pub fn partial_status() -> db::Condition {
-        Self::open_status()
-            & (Invoice::due_date.is_null() | Invoice::due_date.ge(today()))
-            & Invoice::receipts.exists()
+        Self::open_status() & (Invoice::due_date.is_null() | Invoice::due_date.ge(today())) & Invoice::receipts.exists()
     }
 
     /// The payments that still count, from the `receipts` sum the query loaded.
@@ -196,7 +196,13 @@ impl Invoice {
     }
 
     pub fn money(&self, minor: i64) -> String {
-        crate::billing::money::format(minor, &self.currency, &self.seller.format, true)
+        crate::billing::money::format_with_precision(
+            minor,
+            &self.currency,
+            self.precision as u32,
+            &self.seller.format,
+            true,
+        )
     }
 }
 
