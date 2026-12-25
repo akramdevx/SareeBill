@@ -51,12 +51,11 @@ export default function SettingsEdit({
         tax_rate: settings.tax_rate,
         terms: settings.terms ?? '',
         footer: settings.footer ?? '',
-        _method: 'put',
     });
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post('/settings', { forceFormData: true });
+        form.put('/settings', { forceFormData: true });
     };
 
     return (

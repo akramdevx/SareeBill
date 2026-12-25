@@ -144,3 +144,72 @@ async fn super_admin_role_is_protected_and_staff_cannot_access_roles(app: Applic
         .await
         .assert_status(403);
 }
+
+#[laravel::test]
+async fn staff_with_super_admin_or_specific_permissions_can_access_allowed_routes(app: Application) {
+    sync_shield_permissions().await.unwrap();
+
+    let super_admin_role = Role::first_where(Role::name.eq(SUPER_ADMIN_ROLE))
+        .await
+        .unwrap()
+        .unwrap();
+
+    // Non-owner user assigned super_admin can access every route.
+    let admin_staff = User::factory().create().await.unwrap();
+    let role_id = super_admin_role.id;
+    let admin_id = admin_staff.id;
+    db::query!(
+        "INSERT INTO model_has_roles (role_id, model_type, model_id) VALUES ({role_id}, {USER_MORPH}, {admin_id})"
+    )
+    .insert()
+    .await
+    .unwrap();
+
+    app.get("/").acting_as(&admin_staff).await.assert_ok();
+    app.get("/invoices").acting_as(&admin_staff).await.assert_ok();
+    app.get("/customers").acting_as(&admin_staff).await.assert_ok();
+    app.get("/products").acting_as(&admin_staff).await.assert_ok();
+    app.get("/payments").acting_as(&admin_staff).await.assert_ok();
+    app.get("/reports").acting_as(&admin_staff).await.assert_ok();
+    app.get("/users").acting_as(&admin_staff).await.assert_ok();
+    app.get("/roles").acting_as(&admin_staff).await.assert_ok();
+    app.get("/settings").acting_as(&admin_staff).await.assert_ok();
+    app.get("/currencies").acting_as(&admin_staff).await.assert_ok();
+    app.get("/exchange-rates").acting_as(&admin_staff).await.assert_ok();
+
+    // Staff with a custom role having only view_any_customer can access /customers, not /settings or /roles.
+    let custom_role = laravel::model::create!(Role {
+        name: "customer_viewer",
+        guard_name: DEFAULT_GUARD,
+    })
+    .await
+    .unwrap();
+    let view_customer = Permission::first_where(Permission::name.eq("view_any_customer"))
+        .await
+        .unwrap()
+        .unwrap();
+    let custom_role_id = custom_role.id;
+    let perm_id = view_customer.id;
+    db::query!(
+        "INSERT INTO role_has_permissions (permission_id, role_id) VALUES ({perm_id}, {custom_role_id})"
+    )
+    .insert()
+    .await
+    .unwrap();
+
+    let viewer = User::factory().create().await.unwrap();
+    let viewer_id = viewer.id;
+    db::query!(
+        "INSERT INTO model_has_roles (role_id, model_type, model_id) VALUES ({custom_role_id}, {USER_MORPH}, {viewer_id})"
+    )
+    .insert()
+    .await
+    .unwrap();
+
+    app.get("/customers").acting_as(&viewer).await.assert_ok();
+    app.get("/").acting_as(&viewer).await.assert_status(403);
+    app.get("/invoices").acting_as(&viewer).await.assert_status(403);
+    app.get("/settings").acting_as(&viewer).await.assert_status(403);
+    app.get("/roles").acting_as(&viewer).await.assert_status(403);
+    app.get("/users").acting_as(&viewer).await.assert_status(403);
+}

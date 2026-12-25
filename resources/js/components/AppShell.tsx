@@ -35,6 +35,7 @@ interface NavItem {
     label: string;
     icon: ComponentType<SVGProps<SVGSVGElement>>;
     match: (url: string) => boolean;
+    permission?: string;
 }
 
 interface SearchHit {
@@ -58,36 +59,42 @@ const INVOICING_NAV: NavItem[] = [
         label: 'Dashboard',
         icon: DashboardIcon,
         match: (u) => u === '/' || u === '/dashboard',
+        permission: 'view_dashboard',
     },
     {
         href: '/invoices',
         label: 'Invoices',
         icon: InvoiceIcon,
         match: (u) => u.startsWith('/invoices'),
+        permission: 'view_any_invoice',
     },
     {
         href: '/customers',
         label: 'Customers',
         icon: CustomersIcon,
         match: (u) => u.startsWith('/customers'),
+        permission: 'view_any_customer',
     },
     {
         href: '/products',
         label: 'Products & Services',
         icon: ProductsIcon,
         match: (u) => u.startsWith('/products'),
+        permission: 'view_any_product',
     },
     {
         href: '/payments',
         label: 'Payments',
         icon: PaymentsIcon,
         match: (u) => u.startsWith('/payments'),
+        permission: 'view_any_payment',
     },
     {
         href: '/reports',
         label: 'Reports',
         icon: ReportsIcon,
         match: (u) => u.startsWith('/reports'),
+        permission: 'view_reports',
     },
 ];
 
@@ -97,34 +104,37 @@ const ADMIN_NAV: NavItem[] = [
         label: 'Currencies',
         icon: GlobeIcon,
         match: (u) => u.startsWith('/currencies'),
+        permission: 'manage_settings',
     },
     {
         href: '/exchange-rates',
         label: 'Exchange rates',
         icon: PaymentsIcon,
         match: (u) => u.startsWith('/exchange-rates'),
+        permission: 'manage_settings',
     },
     {
         href: '/users',
         label: 'Users',
         icon: UsersIcon,
         match: (u) => u.startsWith('/users'),
+        permission: 'view_any_user',
     },
     {
         href: '/roles',
         label: 'Roles',
         icon: ShieldIcon,
         match: (u) => u.startsWith('/roles'),
+        permission: 'view_any_role',
     },
     {
         href: '/settings',
         label: 'Settings',
         icon: SettingsIcon,
         match: (u) => u.startsWith('/settings'),
+        permission: 'manage_settings',
     },
 ];
-
-const ALL_NAV: NavItem[] = [...INVOICING_NAV, ...ADMIN_NAV];
 
 function initialsOf(name: string): string {
     return (
@@ -244,14 +254,35 @@ export function AppShell({ children }: { children: ReactNode }) {
         };
     }, [searchQuery, searchOpen]);
 
+    const user = props.auth?.user;
+
+    const can = (permission?: string) =>
+        !permission ||
+        !!user?.is_owner ||
+        !!user?.roles?.includes('super_admin') ||
+        !!user?.permissions?.includes(permission);
+
+    const visibleInvoicingNav = useMemo(
+        () => INVOICING_NAV.filter((item) => can(item.permission)),
+        [user],
+    );
+    const visibleAdminNav = useMemo(
+        () => ADMIN_NAV.filter((item) => can(item.permission)),
+        [user],
+    );
+    const visibleAllNav = useMemo(
+        () => [...visibleInvoicingNav, ...visibleAdminNav],
+        [visibleInvoicingNav, visibleAdminNav],
+    );
+
     const filteredPages = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) return ALL_NAV;
-        return ALL_NAV.filter(
+        if (!q) return visibleAllNav;
+        return visibleAllNav.filter(
             (item) =>
                 item.label.toLowerCase().includes(q) || t(item.label).toLowerCase().includes(q),
         );
-    }, [searchQuery, t]);
+    }, [searchQuery, t, visibleAllNav]);
 
     const hasRemoteResults =
         results.invoices.length > 0 ||
@@ -283,9 +314,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     const pathname = url.split('?')[0];
-    const user = props.auth?.user;
 
-    const renderGroup = (title: string, items: NavItem[]) => (
+    const renderGroup = (title: string, items: NavItem[]) =>
+        items.length === 0 ? null : (
         <div className="space-y-1">
             <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase dark:text-slate-500">
                 {t(title)}
@@ -335,8 +366,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-                {renderGroup('Invoicing', INVOICING_NAV)}
-                {renderGroup('Administration', ADMIN_NAV)}
+                {renderGroup('Invoicing', visibleInvoicingNav)}
+                {renderGroup('Administration', visibleAdminNav)}
             </nav>
         </div>
     );
@@ -494,14 +525,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                                                 <UsersIcon className="h-4 w-4 text-slate-400" />
                                                 {t('Profile')}
                                             </Link>
-                                            <Link
-                                                href="/settings"
-                                                onClick={() => setProfileOpen(false)}
-                                                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                                            >
-                                                <SettingsIcon className="h-4 w-4 text-slate-400" />
-                                                {t('Settings')}
-                                            </Link>
+                                            {can('manage_settings') && (
+                                                <Link
+                                                    href="/settings"
+                                                    onClick={() => setProfileOpen(false)}
+                                                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                                                >
+                                                    <SettingsIcon className="h-4 w-4 text-slate-400" />
+                                                    {t('Settings')}
+                                                </Link>
+                                            )}
                                         </div>
 
                                         <div className="border-t border-slate-100 pt-1 dark:border-slate-800">
