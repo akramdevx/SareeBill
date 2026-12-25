@@ -561,7 +561,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                             <span>{t(props.status)}</span>
                         </div>
                     )}
-                    {children}
+                    <div key={pathname} className="page-enter">
+                        {children}
+                    </div>
                 </main>
             </div>
 
