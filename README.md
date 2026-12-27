@@ -1,11 +1,5 @@
 <div align="center">
-  <a href="https://akramdev.com">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="public/brand/akramdev-logo-dark.png" />
-      <source media="(prefers-color-scheme: light)" srcset="public/brand/akramdev-logo-light.png" />
-      <img src="public/brand/akramdev-logo-light.png" alt="akramdev" width="140" />
-    </picture>
-  </a>
+  <img src="public/brand/sareebill.svg" alt="SareeBill" width="112" />
 
   <h1>SareeBill</h1>
 
