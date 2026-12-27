@@ -104,33 +104,102 @@ pub async fn database() -> laravel::Result<()> {
         })
         .await?;
 
-        let demos: &[(&str, &str, &str, &str, &str, &str, i64, bool, Option<(&str, &str)>)] = &[
-            // (customer, product, kind, currency, qty, unit_price, product_price_minor, issue, payment(amount, method))
-            ("River Street Café", "Menu design", "service", "YER", "2", "15000", 15_000, true, None),
-            ("مكتبة النور", "تصميم غلاف", "service", "YER", "2", "10000", 10_000, true, Some(("21000", "bank"))),
-            ("Juniper Works", "Art prints", "product", "SAR", "5", "120", 12_000, false, None),
-            ("متجر الورد", "بطاقة هدية", "product", "SAR", "10", "50", 5_000, true, Some(("250", "cash"))),
-            ("Maple & Co.", "Consultation", "service", "USD", "3", "100", 10_000, true, Some(("150", "card"))),
-            ("شركة الأفق للتقنية", "تطوير موقع إلكتروني", "service", "USD", "1", "500", 50_000, true, None),
+        struct DemoInvoice<'a> {
+            customer: &'a str,
+            product: &'a str,
+            kind: &'a str,
+            currency: &'a str,
+            qty: &'a str,
+            unit_price: &'a str,
+            product_price_minor: i64,
+            issue: bool,
+            payment: Option<(&'a str, &'a str)>,
+        }
+
+        let demos = [
+            DemoInvoice {
+                customer: "River Street Café",
+                product: "Menu design",
+                kind: "service",
+                currency: "YER",
+                qty: "2",
+                unit_price: "15000",
+                product_price_minor: 15_000,
+                issue: true,
+                payment: None,
+            },
+            DemoInvoice {
+                customer: "مكتبة النور",
+                product: "تصميم غلاف",
+                kind: "service",
+                currency: "YER",
+                qty: "2",
+                unit_price: "10000",
+                product_price_minor: 10_000,
+                issue: true,
+                payment: Some(("21000", "bank")),
+            },
+            DemoInvoice {
+                customer: "Juniper Works",
+                product: "Art prints",
+                kind: "product",
+                currency: "SAR",
+                qty: "5",
+                unit_price: "120",
+                product_price_minor: 12_000,
+                issue: false,
+                payment: None,
+            },
+            DemoInvoice {
+                customer: "متجر الورد",
+                product: "بطاقة هدية",
+                kind: "product",
+                currency: "SAR",
+                qty: "10",
+                unit_price: "50",
+                product_price_minor: 5_000,
+                issue: true,
+                payment: Some(("250", "cash")),
+            },
+            DemoInvoice {
+                customer: "Maple & Co.",
+                product: "Consultation",
+                kind: "service",
+                currency: "USD",
+                qty: "3",
+                unit_price: "100",
+                product_price_minor: 10_000,
+                issue: true,
+                payment: Some(("150", "card")),
+            },
+            DemoInvoice {
+                customer: "شركة الأفق للتقنية",
+                product: "تطوير موقع إلكتروني",
+                kind: "service",
+                currency: "USD",
+                qty: "1",
+                unit_price: "500",
+                product_price_minor: 50_000,
+                issue: true,
+                payment: None,
+            },
         ];
 
         let base_day = today();
 
-        for (i, &(customer_name, product_name, kind, cur, qty, unit_price, product_price_minor, issue, payment)) in
-            demos.iter().enumerate()
-        {
+        for (i, demo) in demos.iter().enumerate() {
             let customer = create!(Customer {
-                name: customer_name,
+                name: demo.customer,
                 email: Some(format!("contact{i}@example.org")),
             })
             .await?;
 
             let product = create!(Product {
-                name: product_name,
+                name: demo.product,
                 unit: "pc",
-                kind,
-                currency: Some(cur.to_owned()),
-                price: product_price_minor,
+                kind: demo.kind,
+                currency: Some(demo.currency.to_owned()),
+                price: demo.product_price_minor,
                 sku: Some(format!("DEMO-{}", i + 1)),
             })
             .await?;
@@ -149,7 +218,7 @@ pub async fn database() -> laravel::Result<()> {
             let invoice = actions::save(
                 &InvoiceData {
                     token: str::uuid7(),
-                    currency: cur.to_owned(),
+                    currency: demo.currency.to_owned(),
                     customer_id: Some(customer.id),
                     issue_date,
                     due_date: Some(due_date),
@@ -159,8 +228,8 @@ pub async fn database() -> laravel::Result<()> {
                         product_id: Some(product.id),
                         description: product.name.clone(),
                         unit: Some(product.unit.clone()),
-                        quantity: qty.to_owned(),
-                        price: unit_price.to_owned(),
+                        quantity: demo.qty.to_owned(),
+                        price: demo.unit_price.to_owned(),
                     }],
                     discount_type: "fixed".to_owned(),
                     discount_value: "0".to_owned(),
@@ -168,11 +237,11 @@ pub async fn database() -> laravel::Result<()> {
                     revision: None,
                 },
                 None,
-                issue,
+                demo.issue,
             )
             .await?;
 
-            if let Some((amount, method)) = payment {
+            if let Some((amount, method)) = demo.payment {
                 actions::pay(
                     invoice.id,
                     &PaymentData {

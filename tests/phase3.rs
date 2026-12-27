@@ -70,12 +70,12 @@ async fn customers_and_products_crud_work(app: Application) {
         .unwrap();
 
     app.get("/customers").acting_as(&owner).await.assert_ok();
-    app.get(&format!("/customers/{}/edit", customer.id))
+    app.get(format!("/customers/{}/edit", customer.id))
         .acting_as(&owner)
         .await
         .assert_ok();
 
-    app.put(&format!("/customers/{}", customer.id))
+    app.put(format!("/customers/{}", customer.id))
         .acting_as(&owner)
         .json(json!({
             "name": "Acme Corporation",
@@ -107,6 +107,7 @@ async fn customers_and_products_crud_work(app: Application) {
             "sku": "DES-1",
             "type": "service",
             "unit": "hr",
+            "currency": "USD",
             "price": "125.50",
             "active": true,
         }))
@@ -120,7 +121,7 @@ async fn customers_and_products_crud_work(app: Application) {
         .acting_as(&owner)
         .await
         .assert_ok();
-    app.get(&format!("/products/{}/edit", product.id))
+    app.get(format!("/products/{}/edit", product.id))
         .acting_as(&owner)
         .await
         .assert_ok();
@@ -129,7 +130,6 @@ async fn customers_and_products_crud_work(app: Application) {
 #[laravel::test]
 async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
     let owner = User::factory().owner().create().await.unwrap();
-    let settings = Setting::current().await.unwrap();
     let customer = create!(Customer { name: "Test Buyer" }).await.unwrap();
     let day = today().to_string();
 
@@ -139,7 +139,7 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
         .acting_as(&owner)
         .json(json!({
             "token": laravel::str::uuid().to_string(),
-            "currency": settings.currency,
+            "currency": "USD",
             "customer_id": customer.id,
             "issue_date": day,
             "discount_type": "fixed",
@@ -159,30 +159,30 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
     let draft = Invoice::query().first().await.unwrap().unwrap();
     assert!(draft.number.is_none());
 
-    app.get(&format!("/invoices/{}/edit", draft.id))
+    app.get(format!("/invoices/{}/edit", draft.id))
         .acting_as(&owner)
         .await
         .assert_ok();
 
     // Issue draft
-    app.post(&format!("/invoices/{}/issue", draft.id))
+    app.post(format!("/invoices/{}/issue", draft.id))
         .acting_as(&owner)
         .json(json!({}))
         .await
-        .assert_redirect_to(&format!("/invoices/{}", draft.id));
+        .assert_redirect_to(format!("/invoices/{}", draft.id));
 
     let issued = Invoice::find_or_fail(draft.id).await.unwrap();
     assert!(issued.number.is_some());
 
     // Issued invoice edit redirects to show page
-    app.get(&format!("/invoices/{}/edit", issued.id))
+    app.get(format!("/invoices/{}/edit", issued.id))
         .acting_as(&owner)
         .await
-        .assert_redirect_to(&format!("/invoices/{}", issued.id));
+        .assert_redirect_to(format!("/invoices/{}", issued.id));
 
     // Preview HTML in A4 (en) and 80mm receipt (ar)
     let a4 = app
-        .get(&format!("/invoices/{}/preview?paper=a4&lang=en", issued.id))
+        .get(format!("/invoices/{}/preview?paper=a4&lang=en", issued.id))
         .acting_as(&owner)
         .await;
     a4.assert_ok();
@@ -190,7 +190,7 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
     assert!(a4.text().contains("Consulting"));
 
     let receipt = app
-        .get(&format!("/invoices/{}/preview?paper=80&lang=ar", issued.id))
+        .get(format!("/invoices/{}/preview?paper=80&lang=ar", issued.id))
         .acting_as(&owner)
         .await;
     receipt.assert_ok();
@@ -198,7 +198,7 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
     assert!(receipt.text().contains("fitReceipt"));
 
     // Duplicate invoice creates a new draft
-    app.post(&format!("/invoices/{}/duplicate", issued.id))
+    app.post(format!("/invoices/{}/duplicate", issued.id))
         .acting_as(&owner)
         .json(json!({}))
         .await
@@ -206,7 +206,7 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
     assert_eq!(Invoice::query().count().await.unwrap(), 2);
 
     // Record partial payment, then reverse it
-    app.post(&format!("/invoices/{}/payments", issued.id))
+    app.post(format!("/invoices/{}/payments", issued.id))
         .acting_as(&owner)
         .json(json!({
             "token": laravel::str::uuid().to_string(),
@@ -215,14 +215,14 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
             "method": "cash",
         }))
         .await
-        .assert_redirect_to(&format!("/invoices/{}", issued.id));
+        .assert_redirect_to(format!("/invoices/{}", issued.id));
 
     let payment = Payment::query().first().await.unwrap().unwrap();
     assert_eq!(payment.amount, 4000);
 
     app.get("/payments?method=cash").acting_as(&owner).await.assert_ok();
 
-    app.post(&format!("/payments/{}/reverse", payment.id))
+    app.post(format!("/payments/{}/reverse", payment.id))
         .acting_as(&owner)
         .json(json!({ "reason": "Entered in error" }))
         .await
@@ -230,11 +230,11 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
     assert!(Payment::find_or_fail(payment.id).await.unwrap().reversed_at.is_some());
 
     // Now that collected == 0, invoice can be cancelled
-    app.post(&format!("/invoices/{}/cancel", issued.id))
+    app.post(format!("/invoices/{}/cancel", issued.id))
         .acting_as(&owner)
         .json(json!({ "reason": "Client cancelled" }))
         .await
-        .assert_redirect_to(&format!("/invoices/{}", issued.id));
+        .assert_redirect_to(format!("/invoices/{}", issued.id));
     assert!(Invoice::find_or_fail(issued.id).await.unwrap().cancelled_at.is_some());
 }
 
@@ -249,7 +249,7 @@ async fn users_crud_protects_owner_and_settings_locks_currency(app: Application)
     .unwrap();
 
     // Cannot delete owner
-    app.delete(&format!("/users/{}", owner.id))
+    app.delete(format!("/users/{}", owner.id))
         .acting_as(&owner)
         .await
         .assert_forbidden();
@@ -272,12 +272,12 @@ async fn users_crud_protects_owner_and_settings_locks_currency(app: Application)
         .unwrap();
 
     app.get("/users").acting_as(&owner).await.assert_ok();
-    app.get(&format!("/users/{}/edit", staff.id))
+    app.get(format!("/users/{}/edit", staff.id))
         .acting_as(&owner)
         .await
         .assert_ok();
 
-    app.delete(&format!("/users/{}", staff.id))
+    app.delete(format!("/users/{}", staff.id))
         .acting_as(&owner)
         .await
         .assert_redirect_to("/users");
@@ -288,7 +288,7 @@ async fn users_crud_protects_owner_and_settings_locks_currency(app: Application)
         .acting_as(&owner)
         .json(json!({
             "name": "SareeBill Studio",
-            "currency": "EUR",
+            "currency": "SAR",
             "format": "before",
             "locale": "en",
             "prefix": "SB-",
@@ -298,12 +298,12 @@ async fn users_crud_protects_owner_and_settings_locks_currency(app: Application)
         .assert_redirect_to("/settings");
 
     let updated = Setting::current().await.unwrap();
-    assert_eq!(updated.currency, "EUR");
+    assert_eq!(updated.currency, "SAR");
     assert_eq!(updated.tax_rate, 1000);
 
-    // Once a product exists, currency cannot change
+    // Default currency can still change after a product exists (multi-currency mode)
     create!(Product {
-        name: "Locked",
+        name: "Multi-currency Item",
         kind: "service",
         unit: "pc",
         price: 1000,
@@ -316,6 +316,21 @@ async fn users_crud_protects_owner_and_settings_locks_currency(app: Application)
         .json(json!({
             "name": "SareeBill Studio",
             "currency": "USD",
+            "format": "before",
+            "locale": "en",
+            "prefix": "SB-",
+            "tax_rate": "10.00",
+        }))
+        .await
+        .assert_redirect_to("/settings");
+    assert_eq!(Setting::current().await.unwrap().currency, "USD");
+
+    // Unknown currency is rejected
+    app.put("/settings")
+        .acting_as(&owner)
+        .json(json!({
+            "name": "SareeBill Studio",
+            "currency": "XYZ",
             "format": "before",
             "locale": "en",
             "prefix": "SB-",

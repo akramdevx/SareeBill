@@ -1,6 +1,6 @@
 use app::billing::actions::{self, InvoiceData, PaymentData};
 use app::billing::calculator::{self, Amounts, Item};
-use app::models::{Invoice, Payment, Setting};
+use app::models::{Invoice, Payment};
 use laravel::model::update;
 use laravel::str::uuid;
 use laravel::testing::prelude::*;
@@ -78,13 +78,12 @@ fn calculator_handles_zero_two_and_three_decimal_currencies() {
 
 #[laravel::test]
 async fn issued_invoices_are_immutable_and_idempotency_is_enforced(_app: Application) {
-    let settings = Setting::current().await.unwrap();
     let day = today();
     let invoice_token = uuid();
 
     let data = InvoiceData {
         token: invoice_token,
-        currency: settings.currency.clone(),
+        currency: "USD".to_owned(),
         customer_id: None,
         issue_date: day,
         due_date: None,
@@ -124,6 +123,8 @@ async fn issued_invoices_are_immutable_and_idempotency_is_enforced(_app: Applica
             method: "cash".to_owned(),
             reference: None,
             notes: None,
+            paid_currency: None,
+            exchange_rate: None,
         },
     )
     .await;
@@ -138,6 +139,8 @@ async fn issued_invoices_are_immutable_and_idempotency_is_enforced(_app: Applica
         method: "bank".to_owned(),
         reference: Some("TX-1".to_owned()),
         notes: None,
+        paid_currency: None,
+        exchange_rate: None,
     };
     let p1 = actions::pay(first.id, &payment_data).await.unwrap();
     let p2 = actions::pay(first.id, &payment_data).await.unwrap();
