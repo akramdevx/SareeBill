@@ -107,6 +107,7 @@ async fn customers_and_products_crud_work(app: Application) {
             "sku": "DES-1",
             "type": "service",
             "unit": "hr",
+            "currency": "USD",
             "price": "125.50",
             "active": true,
         }))
@@ -129,7 +130,6 @@ async fn customers_and_products_crud_work(app: Application) {
 #[laravel::test]
 async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
     let owner = User::factory().owner().create().await.unwrap();
-    let settings = Setting::current().await.unwrap();
     let customer = create!(Customer { name: "Test Buyer" }).await.unwrap();
     let day = today().to_string();
 
@@ -139,7 +139,7 @@ async fn invoice_lifecycle_preview_payment_and_reversal_work(app: Application) {
         .acting_as(&owner)
         .json(json!({
             "token": laravel::str::uuid().to_string(),
-            "currency": settings.currency,
+            "currency": "USD",
             "customer_id": customer.id,
             "issue_date": day,
             "discount_type": "fixed",
@@ -288,7 +288,7 @@ async fn users_crud_protects_owner_and_settings_locks_currency(app: Application)
         .acting_as(&owner)
         .json(json!({
             "name": "SareeBill Studio",
-            "currency": "EUR",
+            "currency": "SAR",
             "format": "before",
             "locale": "en",
             "prefix": "SB-",
@@ -298,12 +298,12 @@ async fn users_crud_protects_owner_and_settings_locks_currency(app: Application)
         .assert_redirect_to("/settings");
 
     let updated = Setting::current().await.unwrap();
-    assert_eq!(updated.currency, "EUR");
+    assert_eq!(updated.currency, "SAR");
     assert_eq!(updated.tax_rate, 1000);
 
-    // Once a product exists, currency cannot change
+    // Default currency can still change after a product exists (multi-currency mode)
     create!(Product {
-        name: "Locked",
+        name: "Multi-currency Item",
         kind: "service",
         unit: "pc",
         price: 1000,
@@ -316,6 +316,21 @@ async fn users_crud_protects_owner_and_settings_locks_currency(app: Application)
         .json(json!({
             "name": "SareeBill Studio",
             "currency": "USD",
+            "format": "before",
+            "locale": "en",
+            "prefix": "SB-",
+            "tax_rate": "10.00",
+        }))
+        .await
+        .assert_redirect_to("/settings");
+    assert_eq!(Setting::current().await.unwrap().currency, "USD");
+
+    // Unknown currency is rejected
+    app.put("/settings")
+        .acting_as(&owner)
+        .json(json!({
+            "name": "SareeBill Studio",
+            "currency": "XYZ",
             "format": "before",
             "locale": "en",
             "prefix": "SB-",

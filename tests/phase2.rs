@@ -182,17 +182,17 @@ async fn demo_seeder_populates_ledger_and_refuses_second_run(_app: Application) 
             .unwrap(),
         1
     );
-    assert_eq!(Customer::query().count().await.unwrap(), 5);
-    assert_eq!(Product::query().count().await.unwrap(), 5);
-    assert_eq!(Invoice::query().count().await.unwrap(), 5);
-    assert_eq!(Payment::query().count().await.unwrap(), 2);
+    assert_eq!(Customer::query().count().await.unwrap(), 6);
+    assert_eq!(Product::query().count().await.unwrap(), 6);
+    assert_eq!(Invoice::query().count().await.unwrap(), 6);
+    assert_eq!(Payment::query().count().await.unwrap(), 3);
 
     let issued = Invoice::query()
         .filter(Invoice::number.is_not_null())
         .count()
         .await
         .unwrap();
-    assert_eq!(issued, 4);
+    assert_eq!(issued, 5);
 
     assert!(seeders::database().await.is_err());
 }
