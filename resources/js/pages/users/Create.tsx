@@ -40,11 +40,7 @@ export default function UsersCreate({ roles }: { roles: RoleItem[] }) {
             <Card className="max-w-2xl p-6">
                 <form onSubmit={submit} className="space-y-4">
                     <Field label={t('Name')} error={form.errors.name}>
-                        <Input
-                            value={form.data.name}
-                            onChange={(e) => form.setData('name', e.target.value)}
-                            required
-                        />
+                        <Input value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} required />
                     </Field>
                     <Field label={t('Email')} error={form.errors.email}>
                         <Input

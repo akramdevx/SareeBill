@@ -90,7 +90,7 @@ export interface PermissionOption {
 export interface PermissionGroup {
     key: string;
     label: string;
-    category: 'resource' | 'page' | string;
+    category: 'resource' | 'page' | (string & {});
     permissions: PermissionOption[];
 }
 

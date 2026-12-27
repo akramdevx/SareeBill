@@ -82,10 +82,7 @@ pub async fn store(Valid(form): Valid<ExchangeRateInput>) -> laravel::Result<Red
         .ok_or_else(|| crate::billing::invalid("to_currency", lang::get!("The selected currency is invalid.")))?;
 
     let effective_date = form.effective_date.unwrap_or_else(today);
-    let notes = form
-        .notes
-        .map(|s| s.trim().to_owned())
-        .filter(|s| !s.is_empty());
+    let notes = form.notes.map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
     let rate = form.rate;
 
     db::transaction(async |_| {

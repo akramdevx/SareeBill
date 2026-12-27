@@ -47,9 +47,7 @@ export default function InvoicesIndex({
     const { t } = useT();
     const [search, setSearch] = useState(filters.search ?? '');
     const [status, setStatus] = useState(filters.status ?? '');
-    const [customerId, setCustomerId] = useState(
-        filters.customer_id ? String(filters.customer_id) : '',
-    );
+    const [customerId, setCustomerId] = useState(filters.customer_id ? String(filters.customer_id) : '');
 
     const navigate = (overrides: Record<string, string | undefined> = {}) => {
         const params: Record<string, string> = {};
@@ -88,18 +86,12 @@ export default function InvoicesIndex({
             <Head title={t('Invoices')} />
             <PageHeader
                 title={t('Invoices')}
-                actions={
-                    <LinkButton href="/invoices/create">+ {t('New invoice')}</LinkButton>
-                }
+                actions={<LinkButton href="/invoices/create">+ {t('New invoice')}</LinkButton>}
             />
 
             <Card className="mb-5 p-4">
                 <form onSubmit={apply} className="grid gap-3 sm:grid-cols-4">
-                    <Input
-                        placeholder={t('Search')}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />
                     <Select value={status} onChange={(e) => setStatus(e.target.value)}>
                         <option value="">{t('All')}</option>
                         <option value="draft">{t('Draft')}</option>
@@ -110,7 +102,9 @@ export default function InvoicesIndex({
                         <option value="cancelled">{t('Cancelled')}</option>
                     </Select>
                     <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-                        <option value="">{t('Customer')}: {t('All')}</option>
+                        <option value="">
+                            {t('Customer')}: {t('All')}
+                        </option>
                         {customers.map((customer) => (
                             <option key={customer.id} value={customer.id}>
                                 {customer.name}
@@ -173,10 +167,7 @@ export default function InvoicesIndex({
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                 {invoices.data.map((invoice) => (
-                                    <tr
-                                        key={invoice.id}
-                                        className="hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                                    >
+                                    <tr key={invoice.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                         <td className="px-4 py-3 font-medium">
                                             <Link
                                                 href={
@@ -190,18 +181,14 @@ export default function InvoicesIndex({
                                             </Link>
                                         </td>
                                         <td className="px-4 py-3">{invoice.customer_name}</td>
-                                        <td className="px-4 py-3 tabular-nums">
-                                            {invoice.issue_date}
-                                        </td>
+                                        <td className="px-4 py-3 tabular-nums">{invoice.issue_date}</td>
                                         <td className="px-4 py-3 tabular-nums text-slate-500">
                                             {invoice.due_date ?? '—'}
                                         </td>
                                         <td className="px-4 py-3">
                                             <StatusBadge status={invoice.status} />
                                         </td>
-                                        <td className="px-4 py-3 text-end tabular-nums">
-                                            {invoice.formatted_total}
-                                        </td>
+                                        <td className="px-4 py-3 text-end tabular-nums">{invoice.formatted_total}</td>
                                         <td className="px-4 py-3 text-end font-medium tabular-nums">
                                             {invoice.formatted_balance}
                                         </td>
@@ -214,9 +201,7 @@ export default function InvoicesIndex({
                                                 }
                                                 className="text-xs font-medium text-teal-700 hover:underline dark:text-teal-400"
                                             >
-                                                {invoice.status === 'draft'
-                                                    ? t('Edit')
-                                                    : t('View')}
+                                                {invoice.status === 'draft' ? t('Edit') : t('View')}
                                             </Link>
                                         </td>
                                     </tr>

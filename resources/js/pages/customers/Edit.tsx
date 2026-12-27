@@ -1,17 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    EmptyState,
-    Field,
-    Input,
-    LinkButton,
-    PageHeader,
-    StatusBadge,
-    Textarea,
-} from '@/components/ui';
+import { Button, Card, EmptyState, Field, Input, LinkButton, PageHeader, StatusBadge, Textarea } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { CustomerOption } from '@/lib/types';
 
@@ -105,10 +95,7 @@ export default function CustomersEdit({
                             />
                         </Field>
                         <Field label={t('Notes')} error={form.errors.notes}>
-                            <Textarea
-                                value={form.data.notes}
-                                onChange={(e) => form.setData('notes', e.target.value)}
-                            />
+                            <Textarea value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
                         </Field>
                         <div className="flex justify-end">
                             <Button type="submit" disabled={form.processing}>
@@ -160,9 +147,7 @@ export default function CustomersEdit({
                                                     {invoice.number ?? `#${invoice.id}`}
                                                 </Link>
                                             </td>
-                                            <td className="px-4 py-3 tabular-nums">
-                                                {invoice.issue_date}
-                                            </td>
+                                            <td className="px-4 py-3 tabular-nums">{invoice.issue_date}</td>
                                             <td className="px-4 py-3">
                                                 <StatusBadge status={invoice.status} />
                                             </td>

@@ -3,8 +3,8 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    auth, currencies, customers, dashboard, exchange_rates, invoice_actions, invoices, locale,
-    payments, products, quick_create, reports, roles, search, settings, users,
+    auth, currencies, customers, dashboard, exchange_rates, invoice_actions, invoices, locale, payments, products,
+    quick_create, reports, roles, search, settings, users,
 };
 use crate::http::middleware::ensure_permission;
 

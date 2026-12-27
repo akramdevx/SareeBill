@@ -1,15 +1,7 @@
 import { Head, router, useForm } from '@inertiajs/react';
 
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    Field,
-    Input,
-    LinkButton,
-    PageHeader,
-    Select,
-} from '@/components/ui';
+import { Button, Card, Field, Input, LinkButton, PageHeader, Select } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { CurrencyOption } from '@/lib/types';
 
@@ -76,18 +68,12 @@ export default function CurrenciesEdit({
                         <Field
                             label={t('Code')}
                             error={form.errors.code}
-                            hint={
-                                inUse
-                                    ? t('Code is locked because this currency is used.')
-                                    : undefined
-                            }
+                            hint={inUse ? t('Code is locked because this currency is used.') : undefined}
                         >
                             <Input
                                 value={form.data.code}
                                 disabled={inUse}
-                                onChange={(e) =>
-                                    form.setData('code', e.target.value.toUpperCase())
-                                }
+                                onChange={(e) => form.setData('code', e.target.value.toUpperCase())}
                                 maxLength={10}
                                 required
                             />
@@ -110,9 +96,7 @@ export default function CurrenciesEdit({
                         <Field label={t('Decimals')} error={form.errors.precision}>
                             <Select
                                 value={form.data.precision}
-                                onChange={(e) =>
-                                    form.setData('precision', Number(e.target.value))
-                                }
+                                onChange={(e) => form.setData('precision', Number(e.target.value))}
                             >
                                 <option value={0}>0 (e.g. 1,500)</option>
                                 <option value={1}>1 (e.g. 1,500.0)</option>
@@ -121,10 +105,7 @@ export default function CurrenciesEdit({
                                 <option value={4}>4 (e.g. 1,500.0000)</option>
                             </Select>
                         </Field>
-                        <Field
-                            label={t('Exchange rate')}
-                            error={form.errors.exchange_rate}
-                        >
+                        <Field label={t('Exchange rate')} error={form.errors.exchange_rate}>
                             <Input
                                 type="number"
                                 step="any"

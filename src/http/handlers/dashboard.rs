@@ -297,9 +297,8 @@ pub async fn show(Query(query): Query<DashboardQuery>) -> laravel::Result<Page> 
         .map(|invoice| summarize(invoice, current_day))
         .collect();
 
-    let fmt_def = |minor: i64| {
-        money::format_with_precision(minor, &settings.currency, default_precision, &settings.format, true)
-    };
+    let fmt_def =
+        |minor: i64| money::format_with_precision(minor, &settings.currency, default_precision, &settings.format, true);
     let converted_totals = serde_json::json!({
         "currency": settings.currency,
         "today_sales_formatted": fmt_def(conv_today),

@@ -42,16 +42,10 @@ export default function CustomersCreate() {
                             />
                         </Field>
                         <Field label={t('Tax ID')} error={form.errors.tax_id}>
-                            <Input
-                                value={form.data.tax_id}
-                                onChange={(e) => form.setData('tax_id', e.target.value)}
-                            />
+                            <Input value={form.data.tax_id} onChange={(e) => form.setData('tax_id', e.target.value)} />
                         </Field>
                         <Field label={t('Phone')} error={form.errors.phone}>
-                            <Input
-                                value={form.data.phone}
-                                onChange={(e) => form.setData('phone', e.target.value)}
-                            />
+                            <Input value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} />
                         </Field>
                         <Field label={t('Email')} error={form.errors.email}>
                             <Input
@@ -62,16 +56,10 @@ export default function CustomersCreate() {
                         </Field>
                     </div>
                     <Field label={t('Address')} error={form.errors.address}>
-                        <Textarea
-                            value={form.data.address}
-                            onChange={(e) => form.setData('address', e.target.value)}
-                        />
+                        <Textarea value={form.data.address} onChange={(e) => form.setData('address', e.target.value)} />
                     </Field>
                     <Field label={t('Notes')} error={form.errors.notes}>
-                        <Textarea
-                            value={form.data.notes}
-                            onChange={(e) => form.setData('notes', e.target.value)}
-                        />
+                        <Textarea value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
                     </Field>
                     <div className="flex justify-end gap-2">
                         <LinkButton href="/customers" variant="secondary">

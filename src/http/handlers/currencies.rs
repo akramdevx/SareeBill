@@ -43,31 +43,24 @@ fn default_true() -> bool {
 
 fn normalize_code(raw: &str) -> laravel::Result<String> {
     let code = raw.trim().to_uppercase();
-    if code.len() < 2
-        || code.len() > 10
-        || !code.bytes().all(|b| b.is_ascii_alphanumeric())
-    {
+    if code.len() < 2 || code.len() > 10 || !code.bytes().all(|b| b.is_ascii_alphanumeric()) {
         invalid!(code => lang::get!("Enter a 2–10 character currency code (letters or digits)."));
     }
     Ok(code)
 }
 
 async fn currency_usage(code: &str) -> laravel::Result<(i64, i64)> {
-    let invoice_count = Invoice::query()
-        .filter(Invoice::currency.eq(code))
-        .count()
-        .await? as i64;
-    let product_count = Product::query()
-        .filter(Product::currency.eq(code))
-        .count()
-        .await? as i64;
+    let invoice_count = Invoice::query().filter(Invoice::currency.eq(code)).count().await? as i64;
+    let product_count = Product::query().filter(Product::currency.eq(code)).count().await? as i64;
     Ok((invoice_count, product_count))
 }
 
 async fn set_default_in_tx(currency_id: i64, code: &str) -> laravel::Result<()> {
-    db::query!("UPDATE currencies SET is_default = false, updated_at = NOW() WHERE id <> {currency_id} AND is_default = true")
-        .update()
-        .await?;
+    db::query!(
+        "UPDATE currencies SET is_default = false, updated_at = NOW() WHERE id <> {currency_id} AND is_default = true"
+    )
+    .update()
+    .await?;
     db::query!("UPDATE currencies SET is_default = true, active = true, updated_at = NOW() WHERE id = {currency_id}")
         .update()
         .await?;
@@ -84,9 +77,7 @@ pub async fn index(Query(filters): Query<CurrencyFilters>) -> laravel::Result<Pa
         .map(str::trim)
         .filter(|value| !value.is_empty());
     let sort = match filters.sort.as_deref() {
-        Some("code" | "name" | "symbol" | "precision" | "active" | "is_default") => {
-            filters.sort.as_deref().unwrap()
-        }
+        Some("code" | "name" | "symbol" | "precision" | "active" | "is_default") => filters.sort.as_deref().unwrap(),
         _ => "is_default",
     };
     let dir = match filters.dir.as_deref() {
@@ -121,10 +112,9 @@ pub async fn index(Query(filters): Query<CurrencyFilters>) -> laravel::Result<Pa
         None
     };
 
-    let mut query = Currency::query()
-        .when_some(filters.active, |query, active| {
-            query.filter(Currency::active.eq(active))
-        });
+    let mut query = Currency::query().when_some(filters.active, |query, active| {
+        query.filter(Currency::active.eq(active))
+    });
 
     if let Some(ids) = matching_ids {
         if ids.is_empty() {
@@ -302,10 +292,7 @@ pub async fn update(mut currency: Currency, Valid(form): Valid<CurrencyInput>) -
 }
 
 pub async fn make_default(currency: Currency) -> laravel::Result<Redirect> {
-    db::transaction(async |_| {
-        set_default_in_tx(currency.id, &currency.code).await
-    })
-    .await?;
+    db::transaction(async |_| set_default_in_tx(currency.id, &currency.code).await).await?;
 
     Ok(Redirect::back().with("status", lang::get!("Default currency updated.")))
 }

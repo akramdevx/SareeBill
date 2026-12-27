@@ -70,9 +70,7 @@ pub async fn index(Query(filters): Query<ProductFilters>) -> laravel::Result<Pag
         .map(|s| s.trim().to_uppercase())
         .filter(|s| !s.is_empty());
     let sort = match filters.sort.as_deref() {
-        Some("name" | "sku" | "type" | "unit" | "price" | "active") => {
-            filters.sort.as_deref().unwrap()
-        }
+        Some("name" | "sku" | "type" | "unit" | "price" | "active") => filters.sort.as_deref().unwrap(),
         _ => "name",
     };
     let dir = match filters.dir.as_deref() {
@@ -220,10 +218,7 @@ pub async fn store(Valid(form): Valid<ProductInput>) -> laravel::Result<Redirect
 pub async fn edit(product: Product) -> laravel::Result<Page> {
     let settings = Setting::current().await?;
     let currencies = Currency::active_list().await?;
-    let eff_currency = product
-        .currency
-        .as_deref()
-        .unwrap_or(&settings.currency);
+    let eff_currency = product.currency.as_deref().unwrap_or(&settings.currency);
     let precision = match Currency::find_by_code(eff_currency).await? {
         Some(c) => c.precision as u32,
         None => money::precision(eff_currency),

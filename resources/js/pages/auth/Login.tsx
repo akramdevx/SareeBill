@@ -26,8 +26,7 @@ export default function Login() {
     useEffect(() => {
         const stored = localStorage.getItem('sareebill-theme');
         const prefersDark =
-            stored === 'dark' ||
-            (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            stored === 'dark' || (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
         setDark(prefersDark);
         document.documentElement.classList.toggle('dark', prefersDark);
     }, []);

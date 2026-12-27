@@ -6,8 +6,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::models::{
-    DEFAULT_GUARD, Permission, Role, SUPER_ADMIN_ROLE, USER_MORPH, grouped_permissions,
-    sync_shield_permissions,
+    DEFAULT_GUARD, Permission, Role, SUPER_ADMIN_ROLE, USER_MORPH, grouped_permissions, sync_shield_permissions,
 };
 
 #[laravel::input]
@@ -89,12 +88,11 @@ pub async fn index(Query(filters): Query<RoleFilters>) -> laravel::Result<Page> 
     let mut counts: std::collections::HashMap<i64, (i64, i64)> = std::collections::HashMap::new();
     for role in roles.items() {
         let role_id = role.id;
-        let permissions_count = db::query!(
-            "SELECT COUNT(*)::bigint FROM role_has_permissions WHERE role_id = {role_id}"
-        )
-        .scalar::<i64>()
-        .await?
-        .unwrap_or(0);
+        let permissions_count =
+            db::query!("SELECT COUNT(*)::bigint FROM role_has_permissions WHERE role_id = {role_id}")
+                .scalar::<i64>()
+                .await?
+                .unwrap_or(0);
 
         let users_count = db::query!(
             "SELECT COUNT(*)::bigint FROM model_has_roles WHERE role_id = {role_id} AND model_type = {USER_MORPH}"
@@ -180,11 +178,10 @@ pub async fn edit(role: Role) -> laravel::Result<Page> {
     let groups = grouped_permissions().await?;
 
     let role_id = role.id;
-    let rows = db::query!(
-        "SELECT permission_id FROM role_has_permissions WHERE role_id = {role_id} ORDER BY permission_id"
-    )
-    .select()
-    .await?;
+    let rows =
+        db::query!("SELECT permission_id FROM role_has_permissions WHERE role_id = {role_id} ORDER BY permission_id")
+            .select()
+            .await?;
     let mut permission_ids = Vec::with_capacity(rows.len());
     for row in rows {
         permission_ids.push(row.try_get::<i64>("permission_id")?);
@@ -258,9 +255,7 @@ pub async fn destroy(role: Role) -> laravel::Result<Redirect> {
         db::query!("DELETE FROM model_has_roles WHERE role_id = {role_id}")
             .delete()
             .await?;
-        db::query!("DELETE FROM roles WHERE id = {role_id}")
-            .delete()
-            .await?;
+        db::query!("DELETE FROM roles WHERE id = {role_id}").delete().await?;
         Ok(())
     })
     .await?;

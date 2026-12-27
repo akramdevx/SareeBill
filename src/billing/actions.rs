@@ -340,50 +340,49 @@ pub async fn pay(invoice_id: i64, data: &PaymentData) -> laravel::Result<Payment
             .filter(|c| !c.is_empty())
             .unwrap_or_else(|| invoice.currency.clone());
 
-        let (paid_currency, paid_amount, exchange_rate, settled_amount) =
-            if requested_currency == invoice.currency {
-                let amt = money::parse(&data.amount, inv_precision).ok_or_else(|| {
-                    invalid(
-                        "amount",
-                        laravel::lang::get!(
-                            "Enter a non-negative number with up to :digits decimal places.",
-                            digits = inv_precision
-                        ),
-                    )
-                })?;
-                (invoice.currency.clone(), amt, 1.0, amt)
-            } else {
-                let pay_cur = Currency::find_by_code(&requested_currency)
-                    .await?
-                    .ok_or_else(|| invalid("currency", laravel::lang::get!("The selected currency is invalid.")))?;
-                let inv_cur = Currency::find_by_code(&invoice.currency).await?;
-                let pay_prec = pay_cur.precision as u32;
-                let paid_amt = money::parse(&data.amount, pay_prec).ok_or_else(|| {
-                    invalid(
-                        "amount",
-                        laravel::lang::get!(
-                            "Enter a non-negative number with up to :digits decimal places.",
-                            digits = pay_prec
-                        ),
-                    )
-                })?;
+        let (paid_currency, paid_amount, exchange_rate, settled_amount) = if requested_currency == invoice.currency {
+            let amt = money::parse(&data.amount, inv_precision).ok_or_else(|| {
+                invalid(
+                    "amount",
+                    laravel::lang::get!(
+                        "Enter a non-negative number with up to :digits decimal places.",
+                        digits = inv_precision
+                    ),
+                )
+            })?;
+            (invoice.currency.clone(), amt, 1.0, amt)
+        } else {
+            let pay_cur = Currency::find_by_code(&requested_currency)
+                .await?
+                .ok_or_else(|| invalid("currency", laravel::lang::get!("The selected currency is invalid.")))?;
+            let inv_cur = Currency::find_by_code(&invoice.currency).await?;
+            let pay_prec = pay_cur.precision as u32;
+            let paid_amt = money::parse(&data.amount, pay_prec).ok_or_else(|| {
+                invalid(
+                    "amount",
+                    laravel::lang::get!(
+                        "Enter a non-negative number with up to :digits decimal places.",
+                        digits = pay_prec
+                    ),
+                )
+            })?;
 
-                // Default rate: (pay_cur value in default) / (inv_cur value in default).
-                let inv_to_default = inv_cur.map(|c| c.exchange_rate).unwrap_or(invoice.exchange_rate);
-                let rate = data
-                    .exchange_rate
-                    .filter(|r| r.is_finite() && *r > 0.0)
-                    .unwrap_or_else(|| {
-                        if inv_to_default > 0.0 {
-                            pay_cur.exchange_rate / inv_to_default
-                        } else {
-                            1.0
-                        }
-                    });
-                let settled = money::convert_minor(paid_amt, pay_prec, inv_precision, rate)
-                    .ok_or_else(|| invalid("amount", laravel::lang::get!("Could not convert this amount.")))?;
-                (pay_cur.code, paid_amt, rate, settled)
-            };
+            // Default rate: (pay_cur value in default) / (inv_cur value in default).
+            let inv_to_default = inv_cur.map(|c| c.exchange_rate).unwrap_or(invoice.exchange_rate);
+            let rate = data
+                .exchange_rate
+                .filter(|r| r.is_finite() && *r > 0.0)
+                .unwrap_or_else(|| {
+                    if inv_to_default > 0.0 {
+                        pay_cur.exchange_rate / inv_to_default
+                    } else {
+                        1.0
+                    }
+                });
+            let settled = money::convert_minor(paid_amt, pay_prec, inv_precision, rate)
+                .ok_or_else(|| invalid("amount", laravel::lang::get!("Could not convert this amount.")))?;
+            (pay_cur.code, paid_amt, rate, settled)
+        };
 
         let balance = invoice.balance(collected(invoice.id).await?);
 

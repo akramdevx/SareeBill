@@ -3,16 +3,7 @@ import { useState } from 'react';
 
 import { PlusIcon, ShieldIcon } from '@/components/Icons';
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    EmptyState,
-    Input,
-    LinkButton,
-    PageHeader,
-    Pagination,
-    SortableTh,
-} from '@/components/ui';
+import { Button, Card, EmptyState, Input, LinkButton, PageHeader, Pagination, SortableTh } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { Paginator, RoleItem } from '@/lib/types';
 
@@ -25,12 +16,14 @@ interface UserRow {
 }
 
 function initialsOf(name: string): string {
-    return name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() ?? '')
-        .join('') || 'U';
+    return (
+        name
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((part) => part[0]?.toUpperCase() ?? '')
+            .join('') || 'U'
+    );
 }
 
 export default function UsersIndex({
@@ -90,11 +83,7 @@ export default function UsersIndex({
 
             <Card className="mb-5 p-4">
                 <form onSubmit={apply} className="flex gap-2">
-                    <Input
-                        placeholder={t('Search')}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />
                     <Button type="submit">{t('Filter')}</Button>
                     <Button
                         type="button"
@@ -158,9 +147,7 @@ export default function UsersIndex({
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="px-5 py-4 text-slate-600 dark:text-slate-400">
-                                            {user.email}
-                                        </td>
+                                        <td className="px-5 py-4 text-slate-600 dark:text-slate-400">{user.email}</td>
                                         <td className="px-5 py-4">
                                             <div className="flex flex-wrap gap-1.5">
                                                 {user.roles.map((role) => (

@@ -11,24 +11,12 @@ import { InboxIcon } from '@/components/Icons';
 import { useT } from '@/lib/i18n';
 import type { Paginator } from '@/lib/types';
 
-export function PageHeader({
-    title,
-    subtitle,
-    actions,
-}: {
-    title: string;
-    subtitle?: string;
-    actions?: ReactNode;
-}) {
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
     return (
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                    {title}
-                </h1>
-                {subtitle && (
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
-                )}
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
+                {subtitle && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}
             </div>
             {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
@@ -105,13 +93,9 @@ export function Field({
 }) {
     return (
         <div className={className}>
-            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
-                {label}
-            </label>
+            <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">{label}</label>
             {children}
-            {hint && !error && (
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>
-            )}
+            {hint && !error && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{hint}</p>}
             {error && <p className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p>}
         </div>
     );
@@ -128,11 +112,7 @@ export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSe
     return <select {...props} className={`${INPUT_BASE} ${className}`} />;
 }
 
-export function Textarea({
-    className = '',
-    rows = 3,
-    ...props
-}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea({ className = '', rows = 3, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
     return <textarea {...props} rows={rows} className={`${INPUT_BASE} ${className}`} />;
 }
 
@@ -222,9 +202,7 @@ export function SortableTh({
 }) {
     const active = sort === column;
     return (
-        <th
-            className={`px-4 py-3 ${align === 'end' ? 'text-end' : 'text-start'} font-medium whitespace-nowrap`}
-        >
+        <th className={`px-4 py-3 ${align === 'end' ? 'text-end' : 'text-start'} font-medium whitespace-nowrap`}>
             <button
                 type="button"
                 onClick={() => onSort(column)}
@@ -248,8 +226,8 @@ export function Pagination<T>({ paginator }: { paginator: Paginator<T> }) {
     return (
         <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3.5 text-sm dark:border-slate-800/80">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                {t('Page')} <span className="text-slate-900 dark:text-white">{paginator.current_page}</span>{' '}
-                {t('of')} <span className="text-slate-900 dark:text-white">{paginator.last_page}</span>
+                {t('Page')} <span className="text-slate-900 dark:text-white">{paginator.current_page}</span> {t('of')}{' '}
+                <span className="text-slate-900 dark:text-white">{paginator.last_page}</span>
             </span>
             <div className="flex items-center gap-2">
                 {paginator.prev_page_url ? (
@@ -303,9 +281,7 @@ export function Modal({
                 className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             />
             <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-                <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">
-                    {title}
-                </h2>
+                <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
                 {children}
             </div>
         </div>

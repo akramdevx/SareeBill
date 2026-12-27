@@ -66,9 +66,7 @@ export default function InvoicesCreate({
                     terms: default_terms ?? '',
                     revision: null,
                     issue: false,
-                    items: [
-                        { product_id: null, description: '', unit: 'pc', quantity: '1', price: '0' },
-                    ],
+                    items: [{ product_id: null, description: '', unit: 'pc', quantity: '1', price: '0' }],
                 }}
             />
         </AppShell>

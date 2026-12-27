@@ -99,9 +99,7 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
         .map(str::trim)
         .filter(|value| !value.is_empty());
     let sort = match filters.sort.as_deref() {
-        Some("number" | "issue_date" | "due_date" | "total" | "id") => {
-            filters.sort.as_deref().unwrap()
-        }
+        Some("number" | "issue_date" | "due_date" | "total" | "id") => filters.sort.as_deref().unwrap(),
         _ => "issue_date",
     };
     let dir = match filters.dir.as_deref() {
@@ -144,9 +142,10 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
         .when_some(filters.customer_id, |query, id| {
             query.filter(Invoice::customer_id.eq(id))
         })
-        .when_some(filters.currency.as_deref().map(str::trim).filter(|s| !s.is_empty()), |query, code| {
-            query.filter(Invoice::currency.eq(code.to_uppercase()))
-        })
+        .when_some(
+            filters.currency.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+            |query, code| query.filter(Invoice::currency.eq(code.to_uppercase())),
+        )
         .when_some(status, |query, value| match value {
             "draft" => query.filter(Invoice::number.is_null() & Invoice::cancelled_at.is_null()),
             "cancelled" => query.filter(Invoice::cancelled_at.is_not_null()),
@@ -178,32 +177,28 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
         (_, false) => query.latest(Invoice::issue_date).latest(Invoice::id),
     };
 
-    let invoices = query
-        .paginate(25)
-        .await?
-        .with_query_string()
-        .map(|invoice| {
-            let paid = invoice.collected();
-            let balance = invoice.balance(paid);
-            serde_json::json!({
-                "id": invoice.id,
-                "number": invoice.number,
-                "customer_id": invoice.customer_id,
-                "customer_name": invoice
-                    .buyer
-                    .as_ref()
-                    .map(|buyer| buyer.name.clone())
-                    .unwrap_or_else(|| lang::get!("Walk-in customer")),
-                "issue_date": invoice.issue_date.to_string(),
-                "due_date": invoice.due_date.map(|date| date.to_string()),
-                "status": invoice.status(paid, current_day).key(),
-                "total": invoice.total,
-                "paid": paid,
-                "balance": balance,
-                "formatted_total": invoice.money(invoice.total),
-                "formatted_balance": invoice.money(balance),
-            })
-        });
+    let invoices = query.paginate(25).await?.with_query_string().map(|invoice| {
+        let paid = invoice.collected();
+        let balance = invoice.balance(paid);
+        serde_json::json!({
+            "id": invoice.id,
+            "number": invoice.number,
+            "customer_id": invoice.customer_id,
+            "customer_name": invoice
+                .buyer
+                .as_ref()
+                .map(|buyer| buyer.name.clone())
+                .unwrap_or_else(|| lang::get!("Walk-in customer")),
+            "issue_date": invoice.issue_date.to_string(),
+            "due_date": invoice.due_date.map(|date| date.to_string()),
+            "status": invoice.status(paid, current_day).key(),
+            "total": invoice.total,
+            "paid": paid,
+            "balance": balance,
+            "formatted_total": invoice.money(invoice.total),
+            "formatted_balance": invoice.money(balance),
+        })
+    });
 
     let customers = Customer::query().order_by(Customer::name).get().await?;
     let currencies = Currency::query().order_by(Currency::code).get().await?;
@@ -390,10 +385,7 @@ async fn product_options(default_currency: &str, format: &str) -> laravel::Resul
     Ok(products
         .into_iter()
         .map(|product| {
-            let eff_currency = product
-                .currency
-                .as_deref()
-                .unwrap_or(default_currency);
+            let eff_currency = product.currency.as_deref().unwrap_or(default_currency);
             let precision = precision_map
                 .get(eff_currency)
                 .copied()
@@ -457,19 +449,10 @@ fn serialize_invoice(
         .payments
         .iter()
         .map(|payment| {
-            let pay_cur = payment
-                .currency
-                .as_deref()
-                .unwrap_or(&invoice.currency);
+            let pay_cur = payment.currency.as_deref().unwrap_or(&invoice.currency);
             let paid_formatted = if pay_cur != invoice.currency {
                 payment.paid_amount.map(|amt| {
-                    money::format_with_precision(
-                        amt,
-                        pay_cur,
-                        money::precision(pay_cur),
-                        &invoice.seller.format,
-                        true,
-                    )
+                    money::format_with_precision(amt, pay_cur, money::precision(pay_cur), &invoice.seller.format, true)
                 })
             } else {
                 None

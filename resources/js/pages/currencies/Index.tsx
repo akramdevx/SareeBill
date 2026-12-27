@@ -2,16 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    EmptyState,
-    Input,
-    LinkButton,
-    PageHeader,
-    Select,
-    SortableTh,
-} from '@/components/ui';
+import { Button, Card, EmptyState, Input, LinkButton, PageHeader, Select, SortableTh } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { CurrencyOption } from '@/lib/types';
 
@@ -22,18 +13,10 @@ interface Filters {
     dir: 'asc' | 'desc';
 }
 
-export default function CurrenciesIndex({
-    currencies,
-    filters,
-}: {
-    currencies: CurrencyOption[];
-    filters: Filters;
-}) {
+export default function CurrenciesIndex({ currencies, filters }: { currencies: CurrencyOption[]; filters: Filters }) {
     const { t } = useT();
     const [search, setSearch] = useState(filters.search);
-    const [active, setActive] = useState(
-        filters.active === null ? '' : String(filters.active),
-    );
+    const [active, setActive] = useState(filters.active === null ? '' : String(filters.active));
 
     const visit = (overrides: Record<string, string | undefined> = {}) => {
         router.get(
@@ -50,8 +33,7 @@ export default function CurrenciesIndex({
     };
 
     const toggleSort = (col: string) => {
-        const dir =
-            filters.sort === col && filters.dir === 'asc' ? 'desc' : 'asc';
+        const dir = filters.sort === col && filters.dir === 'asc' ? 'desc' : 'asc';
         visit({ sort: col, dir });
     };
 
@@ -70,27 +52,17 @@ export default function CurrenciesIndex({
             <PageHeader
                 title={t('Currencies')}
                 subtitle={t('Manage supported currencies and choose the default currency.')}
-                actions={
-                    <LinkButton href="/currencies/create">
-                        + {t('Add currency')}
-                    </LinkButton>
-                }
+                actions={<LinkButton href="/currencies/create">+ {t('Add currency')}</LinkButton>}
             />
 
             <Card className="mb-6 p-4">
-                <form
-                    onSubmit={applyFilters}
-                    className="grid gap-3 sm:grid-cols-[1fr_180px_auto]"
-                >
+                <form onSubmit={applyFilters} className="grid gap-3 sm:grid-cols-[1fr_180px_auto]">
                     <Input
                         placeholder={t('Search code, name, or symbol...')}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
-                    <Select
-                        value={active}
-                        onChange={(e) => setActive(e.target.value)}
-                    >
+                    <Select value={active} onChange={(e) => setActive(e.target.value)}>
                         <option value="">{t('All statuses')}</option>
                         <option value="true">{t('Active')}</option>
                         <option value="false">{t('Inactive')}</option>
@@ -166,12 +138,8 @@ export default function CurrenciesIndex({
                                         <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
                                             {currency.name}
                                         </td>
-                                        <td className="px-4 py-3 font-medium">
-                                            {currency.symbol}
-                                        </td>
-                                        <td className="px-4 py-3 tabular-nums">
-                                            {currency.precision}
-                                        </td>
+                                        <td className="px-4 py-3 font-medium">{currency.symbol}</td>
+                                        <td className="px-4 py-3 tabular-nums">{currency.precision}</td>
                                         <td className="px-4 py-3 font-mono text-xs tabular-nums text-slate-700 dark:text-slate-300">
                                             {currency.is_default
                                                 ? '1'

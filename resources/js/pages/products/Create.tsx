@@ -1,26 +1,11 @@
 import { Head, useForm } from '@inertiajs/react';
 
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    Field,
-    Input,
-    LinkButton,
-    PageHeader,
-    Select,
-    Textarea,
-} from '@/components/ui';
+import { Button, Card, Field, Input, LinkButton, PageHeader, Select, Textarea } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { CurrencyOption } from '@/lib/types';
 
-export default function ProductsCreate({
-    currency,
-    currencies,
-}: {
-    currency: string;
-    currencies: CurrencyOption[];
-}) {
+export default function ProductsCreate({ currency, currencies }: { currency: string; currencies: CurrencyOption[] }) {
     const { t } = useT();
     const form = useForm({
         name: '',
@@ -61,16 +46,10 @@ export default function ProductsCreate({
                             />
                         </Field>
                         <Field label={t('SKU')} error={form.errors.sku}>
-                            <Input
-                                value={form.data.sku}
-                                onChange={(e) => form.setData('sku', e.target.value)}
-                            />
+                            <Input value={form.data.sku} onChange={(e) => form.setData('sku', e.target.value)} />
                         </Field>
                         <Field label={t('Type')} error={form.errors.type}>
-                            <Select
-                                value={form.data.type}
-                                onChange={(e) => form.setData('type', e.target.value)}
-                            >
+                            <Select value={form.data.type} onChange={(e) => form.setData('type', e.target.value)}>
                                 <option value="product">{t('Product')}</option>
                                 <option value="service">{t('Service')}</option>
                             </Select>
@@ -97,10 +76,7 @@ export default function ProductsCreate({
                                 ))}
                             </Select>
                         </Field>
-                        <Field
-                            label={`${t('Price')} (${effectiveCurrency})`}
-                            error={form.errors.price}
-                        >
+                        <Field label={`${t('Price')} (${effectiveCurrency})`} error={form.errors.price}>
                             <Input
                                 inputMode="decimal"
                                 value={form.data.price}

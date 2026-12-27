@@ -97,20 +97,20 @@ export default function PaymentsIndex({
 
             <Card className="mb-5 p-4">
                 <form onSubmit={apply} className="grid gap-3 sm:grid-cols-4">
-                    <Input
-                        placeholder={t('Search')}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />
                     <Select value={method} onChange={(e) => setMethod(e.target.value)}>
-                        <option value="">{t('Method')}: {t('All')}</option>
+                        <option value="">
+                            {t('Method')}: {t('All')}
+                        </option>
                         <option value="cash">{t('Cash')}</option>
                         <option value="card">{t('Card')}</option>
                         <option value="bank">{t('Bank transfer')}</option>
                         <option value="other">{t('Other')}</option>
                     </Select>
                     <Select value={reversed} onChange={(e) => setReversed(e.target.value)}>
-                        <option value="">{t('Status')}: {t('All')}</option>
+                        <option value="">
+                            {t('Status')}: {t('All')}
+                        </option>
                         <option value="false">{t('Paid')}</option>
                         <option value="true">{t('Reversed')}</option>
                     </Select>
@@ -189,22 +189,16 @@ export default function PaymentsIndex({
                                         </td>
                                         <td className="px-4 py-3 tabular-nums">{payment.date}</td>
                                         <td className="px-4 py-3">{methodText(payment.method)}</td>
-                                        <td className="px-4 py-3 text-slate-500">
-                                            {payment.reference ?? '—'}
-                                        </td>
+                                        <td className="px-4 py-3 text-slate-500">{payment.reference ?? '—'}</td>
                                         <td className="px-4 py-3 text-end font-medium tabular-nums">
                                             {payment.amount_formatted}
                                         </td>
                                         <td className="px-4 py-3">
-                                            <StatusBadge
-                                                status={payment.reversed_at ? 'reversed' : 'paid'}
-                                            />
+                                            <StatusBadge status={payment.reversed_at ? 'reversed' : 'paid'} />
                                         </td>
                                         <td className="px-4 py-3 text-end">
                                             {payment.reversed_at ? (
-                                                <span className="text-xs text-slate-500">
-                                                    {payment.reverse_reason}
-                                                </span>
+                                                <span className="text-xs text-slate-500">{payment.reverse_reason}</span>
                                             ) : (
                                                 <button
                                                     type="button"
@@ -224,11 +218,7 @@ export default function PaymentsIndex({
                 <Pagination paginator={payments} />
             </Card>
 
-            <Modal
-                open={reverseId !== null}
-                title={t('Reverse payment')}
-                onClose={() => setReverseId(null)}
-            >
+            <Modal open={reverseId !== null} title={t('Reverse payment')} onClose={() => setReverseId(null)}>
                 <form onSubmit={submitReverse} className="space-y-4">
                     <Field label={t('Reversal reason')} error={reverseForm.errors.reason}>
                         <Textarea
@@ -238,11 +228,7 @@ export default function PaymentsIndex({
                         />
                     </Field>
                     <div className="flex justify-end gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => setReverseId(null)}
-                        >
+                        <Button type="button" variant="secondary" onClick={() => setReverseId(null)}>
                             {t('Cancel')}
                         </Button>
                         <Button type="submit" variant="danger" disabled={reverseForm.processing}>

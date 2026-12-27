@@ -345,11 +345,7 @@ fn localize_bilingual<'a>(text: &'a str, locale: &str) -> &'a str {
         return text;
     }
     let pick_ar = locale == "ar";
-    if left_ar == pick_ar {
-        left.trim()
-    } else {
-        right.trim()
-    }
+    if left_ar == pick_ar { left.trim() } else { right.trim() }
 }
 
 fn write_seller(out: &mut String, seller: &Seller) {

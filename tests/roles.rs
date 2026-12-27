@@ -1,6 +1,5 @@
 use app::models::{
-    DEFAULT_GUARD, Permission, Role, SUPER_ADMIN_ROLE, USER_MORPH, User, all_permission_names,
-    sync_shield_permissions,
+    DEFAULT_GUARD, Permission, Role, SUPER_ADMIN_ROLE, USER_MORPH, User, all_permission_names, sync_shield_permissions,
 };
 use laravel::db;
 use laravel::testing::prelude::*;
@@ -15,21 +14,17 @@ async fn shield_sync_creates_permissions_and_super_admin_idempotently(_app: Appl
     let second = sync_shield_permissions().await.unwrap();
     assert_eq!(second, 0);
 
-    let super_admin = Role::first_where(
-        Role::name.eq(SUPER_ADMIN_ROLE) & Role::guard_name.eq(DEFAULT_GUARD),
-    )
-    .await
-    .unwrap()
-    .expect("super_admin role should exist");
+    let super_admin = Role::first_where(Role::name.eq(SUPER_ADMIN_ROLE) & Role::guard_name.eq(DEFAULT_GUARD))
+        .await
+        .unwrap()
+        .expect("super_admin role should exist");
 
     let role_id = super_admin.id;
-    let count = db::query!(
-        "SELECT COUNT(*)::bigint FROM role_has_permissions WHERE role_id = {role_id}"
-    )
-    .scalar::<i64>()
-    .await
-    .unwrap()
-    .unwrap_or(0);
+    let count = db::query!("SELECT COUNT(*)::bigint FROM role_has_permissions WHERE role_id = {role_id}")
+        .scalar::<i64>()
+        .await
+        .unwrap()
+        .unwrap_or(0);
     assert_eq!(count as usize, expected);
 }
 
@@ -69,10 +64,7 @@ async fn owner_can_crud_roles_and_sync_permissions(app: Application) {
         .await
         .assert_invalid(&["name"]);
 
-    let role = Role::first_where(Role::name.eq("accountant"))
-        .await
-        .unwrap()
-        .unwrap();
+    let role = Role::first_where(Role::name.eq("accountant")).await.unwrap().unwrap();
 
     app.get(&format!("/roles/{}/edit", role.id))
         .acting_as(&owner)
@@ -190,12 +182,10 @@ async fn staff_with_super_admin_or_specific_permissions_can_access_allowed_route
         .unwrap();
     let custom_role_id = custom_role.id;
     let perm_id = view_customer.id;
-    db::query!(
-        "INSERT INTO role_has_permissions (permission_id, role_id) VALUES ({perm_id}, {custom_role_id})"
-    )
-    .insert()
-    .await
-    .unwrap();
+    db::query!("INSERT INTO role_has_permissions (permission_id, role_id) VALUES ({perm_id}, {custom_role_id})")
+        .insert()
+        .await
+        .unwrap();
 
     let viewer = User::factory().create().await.unwrap();
     let viewer_id = viewer.id;
