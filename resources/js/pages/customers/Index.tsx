@@ -2,16 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    EmptyState,
-    Input,
-    LinkButton,
-    PageHeader,
-    Pagination,
-    SortableTh,
-} from '@/components/ui';
+import { Button, Card, EmptyState, Input, LinkButton, PageHeader, Pagination, SortableTh } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { Paginator } from '@/lib/types';
 
@@ -60,18 +51,12 @@ export default function CustomersIndex({
             <Head title={t('Customers')} />
             <PageHeader
                 title={t('Customers')}
-                actions={
-                    <LinkButton href="/customers/create">+ {t('New customer')}</LinkButton>
-                }
+                actions={<LinkButton href="/customers/create">+ {t('New customer')}</LinkButton>}
             />
 
             <Card className="mb-5 p-4">
                 <form onSubmit={apply} className="flex gap-2">
-                    <Input
-                        placeholder={t('Search')}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />
                     <Button type="submit">{t('Filter')}</Button>
                     <Button
                         type="button"
@@ -115,18 +100,13 @@ export default function CustomersIndex({
                                         dir={filters.dir}
                                         onSort={handleSort}
                                     />
-                                    <th className="px-4 py-3 text-end font-medium">
-                                        {t('Outstanding balance')}
-                                    </th>
+                                    <th className="px-4 py-3 text-end font-medium">{t('Outstanding balance')}</th>
                                     <th className="px-4 py-3 text-end font-medium">{t('Actions')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                 {customers.data.map((customer) => (
-                                    <tr
-                                        key={customer.id}
-                                        className="hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                                    >
+                                    <tr key={customer.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                         <td className="px-4 py-3 font-medium">
                                             <Link
                                                 href={`/customers/${customer.id}/edit`}

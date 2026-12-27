@@ -3,16 +3,7 @@ import { useState } from 'react';
 
 import { PlusIcon, ShieldIcon, UsersIcon } from '@/components/Icons';
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    EmptyState,
-    Input,
-    LinkButton,
-    PageHeader,
-    Pagination,
-    SortableTh,
-} from '@/components/ui';
+import { Button, Card, EmptyState, Input, LinkButton, PageHeader, Pagination, SortableTh } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { Paginator } from '@/lib/types';
 
@@ -85,11 +76,7 @@ export default function RolesIndex({
 
             <Card className="mb-5 p-4">
                 <form onSubmit={apply} className="flex gap-2">
-                    <Input
-                        placeholder={t('Search')}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />
                     <Button type="submit">{t('Filter')}</Button>
                     <Button
                         type="button"

@@ -2,16 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    EmptyState,
-    Field,
-    Input,
-    PageHeader,
-    Pagination,
-    Select,
-} from '@/components/ui';
+import { Button, Card, EmptyState, Field, Input, PageHeader, Pagination, Select } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { CurrencyOption, Paginator } from '@/lib/types';
 
@@ -104,11 +95,7 @@ export default function ReportsIndex({
                         </Select>
                     </Field>
                     <Field label={t('From')}>
-                        <Input
-                            type="date"
-                            value={from}
-                            onChange={(e) => setFrom(e.target.value)}
-                        />
+                        <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
                     </Field>
                     <Field label={t('To')}>
                         <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
@@ -185,10 +172,7 @@ export default function ReportsIndex({
                             <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase dark:border-slate-800">
                                 <tr>
                                     {headings.map((heading, index) => (
-                                        <th
-                                            key={index}
-                                            className="px-4 py-3 text-start font-medium"
-                                        >
+                                        <th key={index} className="px-4 py-3 text-start font-medium">
                                             {heading}
                                         </th>
                                     ))}
@@ -198,10 +182,7 @@ export default function ReportsIndex({
                                 {rows.data.map((cells, rowIndex) => (
                                     <tr key={rowIndex}>
                                         {cells.map((cell, cellIndex) => (
-                                            <td
-                                                key={cellIndex}
-                                                className="px-4 py-3 tabular-nums"
-                                            >
+                                            <td key={cellIndex} className="px-4 py-3 tabular-nums">
                                                 {cell}
                                             </td>
                                         ))}

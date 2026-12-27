@@ -198,8 +198,7 @@ pub async fn edit(customer: Customer) -> laravel::Result<Page> {
         .get()
         .await?;
 
-    let mut by_currency: std::collections::BTreeMap<String, (u32, i64)> =
-        std::collections::BTreeMap::new();
+    let mut by_currency: std::collections::BTreeMap<String, (u32, i64)> = std::collections::BTreeMap::new();
     for invoice in &invoices {
         let bal = invoice.balance(invoice.collected());
         if bal > 0 {
@@ -214,9 +213,7 @@ pub async fn edit(customer: Customer) -> laravel::Result<Page> {
     } else {
         by_currency
             .into_iter()
-            .map(|(code, (prec, amount))| {
-                money::format_with_precision(amount, &code, prec, &settings.format, true)
-            })
+            .map(|(code, (prec, amount))| money::format_with_precision(amount, &code, prec, &settings.format, true))
             .collect::<Vec<_>>()
             .join(" · ")
     };

@@ -1,41 +1,41 @@
 services:
-  db:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_DB: sareebill
-      POSTGRES_USER: sareebill
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-sareebill}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sareebill"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
+    db:
+        image: postgres:17-alpine
+        environment:
+            POSTGRES_DB: sareebill
+            POSTGRES_USER: sareebill
+            POSTGRES_PASSWORD: ${DB_PASSWORD:-sareebill}
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U sareebill']
+            interval: 5s
+            timeout: 3s
+            retries: 10
 
-  app:
-    build: .
-    depends_on:
-      db:
-        condition: service_healthy
-    ports:
-      - "8000:8000"
-    environment:
-      APP_NAME: SareeBill
-      APP_ENV: production
-      APP_DEBUG: "false"
-      APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
-      APP_URL: ${APP_URL:-http://localhost:8000}
-      DB_CONNECTION: postgres
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_DATABASE: sareebill
-      DB_USERNAME: sareebill
-      DB_PASSWORD: ${DB_PASSWORD:-sareebill}
-      CHROME_PATH: /usr/bin/chromium
-    volumes:
-      - storage:/app/storage
+    app:
+        build: .
+        depends_on:
+            db:
+                condition: service_healthy
+        ports:
+            - '8000:8000'
+        environment:
+            APP_NAME: SareeBill
+            APP_ENV: production
+            APP_DEBUG: 'false'
+            APP_KEY: ${APP_KEY:?Set APP_KEY in .env}
+            APP_URL: ${APP_URL:-http://localhost:8000}
+            DB_CONNECTION: postgres
+            DB_HOST: db
+            DB_PORT: 5432
+            DB_DATABASE: sareebill
+            DB_USERNAME: sareebill
+            DB_PASSWORD: ${DB_PASSWORD:-sareebill}
+            CHROME_PATH: /usr/bin/chromium
+        volumes:
+            - storage:/app/storage
 
 volumes:
-  pgdata:
-  storage:
+    pgdata:
+    storage:

@@ -112,8 +112,7 @@ export default function InvoicesShow({
         const invRate = invCur?.exchange_rate ?? 1;
         const payRate = payCur?.exchange_rate ?? 1;
         const rate = invRate > 0 ? payRate / invRate : 1;
-        const suggested =
-            rate > 0 ? Number.parseFloat(invoice.balance_decimal) / rate : 0;
+        const suggested = rate > 0 ? Number.parseFloat(invoice.balance_decimal) / rate : 0;
         payForm.setData((prev) => ({
             ...prev,
             currency: nextCode,
@@ -123,8 +122,7 @@ export default function InvoicesShow({
     };
 
     const settledPreview = isCrossCurrency
-        ? Number.parseFloat(payForm.data.amount || '0') *
-          Number.parseFloat(payForm.data.exchange_rate || '0')
+        ? Number.parseFloat(payForm.data.amount || '0') * Number.parseFloat(payForm.data.exchange_rate || '0')
         : Number.parseFloat(payForm.data.amount || '0');
 
     const cancelForm = useForm({ reason: '' });
@@ -134,9 +132,7 @@ export default function InvoicesShow({
         e.preventDefault();
         payForm.transform((data) => ({
             ...data,
-            exchange_rate: isCrossCurrency
-                ? Number.parseFloat(data.exchange_rate) || 1
-                : 1,
+            exchange_rate: isCrossCurrency ? Number.parseFloat(data.exchange_rate) || 1 : 1,
         }));
         payForm.post(`/invoices/${invoice.id}/payments`, {
             onSuccess: () => setPayOpen(false),
@@ -200,11 +196,7 @@ export default function InvoicesShow({
                             </Button>
                         )}
                         {canCancel && (
-                            <Button
-                                type="button"
-                                variant="danger"
-                                onClick={() => setCancelOpen(true)}
-                            >
+                            <Button type="button" variant="danger" onClick={() => setCancelOpen(true)}>
                                 {t('Cancel invoice')}
                             </Button>
                         )}
@@ -228,15 +220,11 @@ export default function InvoicesShow({
                             <p className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
                                 {t('Seller')}
                             </p>
-                            <p className="mt-1 font-semibold text-slate-900 dark:text-white">
-                                {invoice.seller.name}
-                            </p>
+                            <p className="mt-1 font-semibold text-slate-900 dark:text-white">{invoice.seller.name}</p>
                             {invoice.seller.address && (
                                 <p className="text-sm text-slate-500">{invoice.seller.address}</p>
                             )}
-                            {invoice.seller.email && (
-                                <p className="text-sm text-slate-500">{invoice.seller.email}</p>
-                            )}
+                            {invoice.seller.email && <p className="text-sm text-slate-500">{invoice.seller.email}</p>}
                             {invoice.seller.tax_id && (
                                 <p className="text-sm text-slate-500">
                                     {t('Tax ID')}: {invoice.seller.tax_id}
@@ -253,9 +241,7 @@ export default function InvoicesShow({
                             {invoice.buyer?.address && (
                                 <p className="text-sm text-slate-500">{invoice.buyer.address}</p>
                             )}
-                            {invoice.buyer?.email && (
-                                <p className="text-sm text-slate-500">{invoice.buyer.email}</p>
-                            )}
+                            {invoice.buyer?.email && <p className="text-sm text-slate-500">{invoice.buyer.email}</p>}
                             {invoice.due_date && (
                                 <p className="mt-2 text-xs text-slate-500">
                                     {t('Due date')}: {invoice.due_date}
@@ -268,9 +254,7 @@ export default function InvoicesShow({
                         <table className="w-full text-start text-sm">
                             <thead className="border-b border-slate-200 text-xs text-slate-500 uppercase dark:border-slate-800">
                                 <tr>
-                                    <th className="py-2 text-start font-medium">
-                                        {t('Description')}
-                                    </th>
+                                    <th className="py-2 text-start font-medium">{t('Description')}</th>
                                     <th className="py-2 text-end font-medium">{t('Quantity')}</th>
                                     <th className="py-2 text-end font-medium">{t('Price')}</th>
                                     <th className="py-2 text-end font-medium">{t('Amount')}</th>
@@ -301,9 +285,7 @@ export default function InvoicesShow({
                         {invoice.discount > 0 && (
                             <div className="flex justify-between">
                                 <span className="text-slate-500">{t('Discount')}</span>
-                                <span className="text-rose-600 tabular-nums">
-                                    -{invoice.discount_formatted}
-                                </span>
+                                <span className="text-rose-600 tabular-nums">-{invoice.discount_formatted}</span>
                             </div>
                         )}
                         {invoice.tax > 0 && (
@@ -334,9 +316,7 @@ export default function InvoicesShow({
                         <div className="mt-6 space-y-3 border-t border-slate-200 pt-6 text-sm dark:border-slate-800">
                             {invoice.terms && (
                                 <div>
-                                    <p className="font-medium text-slate-900 dark:text-white">
-                                        {t('Terms')}
-                                    </p>
+                                    <p className="font-medium text-slate-900 dark:text-white">{t('Terms')}</p>
                                     <p className="whitespace-pre-line text-slate-600 dark:text-slate-400">
                                         {invoice.terms}
                                     </p>
@@ -344,9 +324,7 @@ export default function InvoicesShow({
                             )}
                             {invoice.notes && (
                                 <div>
-                                    <p className="font-medium text-slate-900 dark:text-white">
-                                        {t('Notes')}
-                                    </p>
+                                    <p className="font-medium text-slate-900 dark:text-white">{t('Notes')}</p>
                                     <p className="whitespace-pre-line text-slate-600 dark:text-slate-400">
                                         {invoice.notes}
                                     </p>
@@ -357,13 +335,9 @@ export default function InvoicesShow({
                 </Card>
 
                 <Card className="p-6">
-                    <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
-                        {t('Payments')}
-                    </h2>
+                    <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">{t('Payments')}</h2>
                     {invoice.payments.length === 0 ? (
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                            {t('No records found.')}
-                        </p>
+                        <p className="text-sm text-slate-500 dark:text-slate-400">{t('No records found.')}</p>
                     ) : (
                         <div className="space-y-3">
                             {invoice.payments.map((payment) => (
@@ -372,12 +346,8 @@ export default function InvoicesShow({
                                     className="rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800"
                                 >
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="font-semibold tabular-nums">
-                                            {payment.amount_formatted}
-                                        </span>
-                                        <StatusBadge
-                                            status={payment.reversed_at ? 'reversed' : 'paid'}
-                                        />
+                                        <span className="font-semibold tabular-nums">{payment.amount_formatted}</span>
+                                        <StatusBadge status={payment.reversed_at ? 'reversed' : 'paid'} />
                                     </div>
                                     <p className="mt-1 text-xs text-slate-500">
                                         {payment.date} · {t(methodLabel(payment.method))}
@@ -423,10 +393,7 @@ export default function InvoicesShow({
                             </Select>
                         </Field>
                     )}
-                    <Field
-                        label={`${t('Amount')} (${payForm.data.currency})`}
-                        error={payForm.errors.amount}
-                    >
+                    <Field label={`${t('Amount')} (${payForm.data.currency})`} error={payForm.errors.amount}>
                         <Input
                             inputMode="decimal"
                             value={payForm.data.amount}
@@ -446,9 +413,7 @@ export default function InvoicesShow({
                                     min="0.000001"
                                     inputMode="decimal"
                                     value={payForm.data.exchange_rate}
-                                    onChange={(e) =>
-                                        payForm.setData('exchange_rate', e.target.value)
-                                    }
+                                    onChange={(e) => payForm.setData('exchange_rate', e.target.value)}
                                     required
                                 />
                             </Field>
@@ -472,10 +437,7 @@ export default function InvoicesShow({
                         />
                     </Field>
                     <Field label={t('Method')} error={payForm.errors.method}>
-                        <Select
-                            value={payForm.data.method}
-                            onChange={(e) => payForm.setData('method', e.target.value)}
-                        >
+                        <Select value={payForm.data.method} onChange={(e) => payForm.setData('method', e.target.value)}>
                             <option value="cash">{t('Cash')}</option>
                             <option value="card">{t('Card')}</option>
                             <option value="bank">{t('Bank transfer')}</option>
@@ -499,11 +461,7 @@ export default function InvoicesShow({
                 </form>
             </Modal>
 
-            <Modal
-                open={cancelOpen}
-                title={t('Cancel invoice')}
-                onClose={() => setCancelOpen(false)}
-            >
+            <Modal open={cancelOpen} title={t('Cancel invoice')} onClose={() => setCancelOpen(false)}>
                 <form onSubmit={submitCancel} className="space-y-4">
                     <Field label={t('Cancellation reason')} error={cancelForm.errors.reason}>
                         <Textarea
@@ -513,11 +471,7 @@ export default function InvoicesShow({
                         />
                     </Field>
                     <div className="flex justify-end gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => setCancelOpen(false)}
-                        >
+                        <Button type="button" variant="secondary" onClick={() => setCancelOpen(false)}>
                             {t('Cancel')}
                         </Button>
                         <Button type="submit" variant="danger" disabled={cancelForm.processing}>
@@ -541,11 +495,7 @@ export default function InvoicesShow({
                         />
                     </Field>
                     <div className="flex justify-end gap-2">
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            onClick={() => setReversePaymentId(null)}
-                        >
+                        <Button type="button" variant="secondary" onClick={() => setReversePaymentId(null)}>
                             {t('Cancel')}
                         </Button>
                         <Button type="submit" variant="danger" disabled={reverseForm.processing}>

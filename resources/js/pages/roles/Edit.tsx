@@ -14,13 +14,7 @@ interface RoleEditData {
     permission_ids: number[];
 }
 
-export default function RolesEdit({
-    role,
-    groups,
-}: {
-    role: RoleEditData;
-    groups: PermissionGroup[];
-}) {
+export default function RolesEdit({ role, groups }: { role: RoleEditData; groups: PermissionGroup[] }) {
     const { t } = useT();
 
     return (

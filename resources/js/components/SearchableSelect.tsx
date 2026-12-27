@@ -40,10 +40,7 @@ export function SearchableSelect({
     const [query, setQuery] = useState('');
     const [highlight, setHighlight] = useState(0);
 
-    const selected = useMemo(
-        () => options.find((opt) => opt.value === value) ?? null,
-        [options, value],
-    );
+    const selected = useMemo(() => options.find((opt) => opt.value === value) ?? null, [options, value]);
 
     const filtered = useMemo(() => {
         const term = query.trim().toLowerCase();
@@ -73,10 +70,7 @@ export function SearchableSelect({
     useEffect(() => {
         if (!open) return;
         const onClickOutside = (event: MouseEvent) => {
-            if (
-                containerRef.current &&
-                !containerRef.current.contains(event.target as Node)
-            ) {
+            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
                 setOpen(false);
             }
         };
@@ -128,9 +122,7 @@ export function SearchableSelect({
             >
                 <span
                     className={`truncate ${
-                        selected
-                            ? 'font-medium text-slate-900 dark:text-white'
-                            : 'text-slate-500 dark:text-slate-400'
+                        selected ? 'font-medium text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'
                     }`}
                 >
                     {selected ? selected.label : placeholder}
@@ -212,19 +204,11 @@ export function SearchableSelect({
                                                 : 'text-slate-700 dark:text-slate-200'
                                         }`}
                                     >
-                                        <span className="truncate font-medium">
-                                            {opt.label}
-                                        </span>
+                                        <span className="truncate font-medium">{opt.label}</span>
                                         <span className="flex shrink-0 items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                                            {opt.sublabel && (
-                                                <span className="tabular-nums">
-                                                    {opt.sublabel}
-                                                </span>
-                                            )}
+                                            {opt.sublabel && <span className="tabular-nums">{opt.sublabel}</span>}
                                             {isSelected && (
-                                                <span className="font-bold text-teal-600 dark:text-teal-400">
-                                                    ✓
-                                                </span>
+                                                <span className="font-bold text-teal-600 dark:text-teal-400">✓</span>
                                             )}
                                         </span>
                                     </button>

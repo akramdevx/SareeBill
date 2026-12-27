@@ -19,10 +19,7 @@ struct RateBook {
 impl RateBook {
     async fn load(default_currency: &str) -> laravel::Result<Self> {
         let currencies = Currency::query().get().await?;
-        let live_rates: HashMap<String, f64> = currencies
-            .iter()
-            .map(|c| (c.code.clone(), c.exchange_rate))
-            .collect();
+        let live_rates: HashMap<String, f64> = currencies.iter().map(|c| (c.code.clone(), c.exchange_rate)).collect();
         let default_precision = currencies
             .iter()
             .find(|c| c.code == default_currency)
@@ -156,9 +153,7 @@ impl Report {
                 for row in self.balances().get::<Balance>().await? {
                     let prec = row.precision as u32;
                     let rate = rates.rate_on(&row.currency, laravel::time::today(), 0.0);
-                    let entry = buckets
-                        .entry(row.currency.clone())
-                        .or_insert((prec, 0, 0, 0));
+                    let entry = buckets.entry(row.currency.clone()).or_insert((prec, 0, 0, 0));
                     entry.1 += 1;
                     entry.3 += row.outstanding;
                     conv_count += 1;
@@ -186,9 +181,7 @@ impl Report {
                     let balance = invoice.balance(paid);
                     let prec = invoice.precision as u32;
                     let rate = rates.rate_on(&invoice.currency, invoice.issue_date, invoice.exchange_rate);
-                    let entry = buckets
-                        .entry(invoice.currency.clone())
-                        .or_insert((prec, 0, 0, 0));
+                    let entry = buckets.entry(invoice.currency.clone()).or_insert((prec, 0, 0, 0));
                     entry.1 += 1;
                     entry.2 += invoice.total;
                     entry.3 += balance;
@@ -202,52 +195,38 @@ impl Report {
         let by_currency: Vec<CurrencyTotal> = buckets
             .into_iter()
             .map(|(code, (prec, count, total, balance))| CurrencyTotal {
-                total_formatted: money::format_with_precision(
-                    total,
-                    &code,
-                    prec,
-                    &settings.format,
-                    true,
-                ),
-                balance_formatted: money::format_with_precision(
-                    balance,
-                    &code,
-                    prec,
-                    &settings.format,
-                    true,
-                ),
+                total_formatted: money::format_with_precision(total, &code, prec, &settings.format, true),
+                balance_formatted: money::format_with_precision(balance, &code, prec, &settings.format, true),
                 currency: code,
                 count,
             })
             .collect();
 
-        let converted = if !by_currency.is_empty() && (by_currency.len() > 1 || by_currency[0].currency != settings.currency) {
-            Some(CurrencyTotal {
-                currency: settings.currency.clone(),
-                count: conv_count,
-                total_formatted: money::format_with_precision(
-                    conv_total,
-                    &settings.currency,
-                    default_prec,
-                    &settings.format,
-                    true,
-                ),
-                balance_formatted: money::format_with_precision(
-                    conv_balance,
-                    &settings.currency,
-                    default_prec,
-                    &settings.format,
-                    true,
-                ),
-            })
-        } else {
-            None
-        };
+        let converted =
+            if !by_currency.is_empty() && (by_currency.len() > 1 || by_currency[0].currency != settings.currency) {
+                Some(CurrencyTotal {
+                    currency: settings.currency.clone(),
+                    count: conv_count,
+                    total_formatted: money::format_with_precision(
+                        conv_total,
+                        &settings.currency,
+                        default_prec,
+                        &settings.format,
+                        true,
+                    ),
+                    balance_formatted: money::format_with_precision(
+                        conv_balance,
+                        &settings.currency,
+                        default_prec,
+                        &settings.format,
+                        true,
+                    ),
+                })
+            } else {
+                None
+            };
 
-        Ok(ReportTotals {
-            by_currency,
-            converted,
-        })
+        Ok(ReportTotals { by_currency, converted })
     }
 
     pub fn title(&self) -> String {
@@ -392,13 +371,8 @@ impl Report {
 
                 let rate = rates.rate_on(&invoice.currency, invoice.issue_date, invoice.exchange_rate);
                 let inv_prec = invoice.precision as u32;
-                let converted_total = money::convert_minor(
-                    invoice.total,
-                    inv_prec,
-                    rates.default_precision,
-                    rate,
-                )
-                .unwrap_or(invoice.total);
+                let converted_total = money::convert_minor(invoice.total, inv_prec, rates.default_precision, rate)
+                    .unwrap_or(invoice.total);
                 let converted_formatted = money::format_with_precision(
                     converted_total,
                     &rates.default_currency,
@@ -454,11 +428,9 @@ impl Report {
         Payment::query()
             .with(Payment::invoice)
             .when_some(currency_filter, |query, code| {
-                query.filter(Payment::invoice_id.is_in(
-                    db::table("invoices")
-                        .select(["id"])
-                        .filter(col("currency").eq(code)),
-                ))
+                query.filter(
+                    Payment::invoice_id.is_in(db::table("invoices").select(["id"]).filter(col("currency").eq(code))),
+                )
             })
             .when_some(self.from, |query, from| query.filter(Payment::date.ge(from)))
             .when_some(self.to, |query, to| query.filter(Payment::date.le(to)))

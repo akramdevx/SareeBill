@@ -44,9 +44,7 @@ fn default_unit() -> String {
 }
 
 fn clean_opt(value: Option<String>) -> Option<String> {
-    value
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty())
+    value.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty())
 }
 
 pub async fn customer(Valid(form): Valid<QuickCustomerInput>) -> laravel::Result<Response> {
@@ -73,9 +71,7 @@ pub async fn product(Valid(form): Valid<QuickProductInput>) -> laravel::Result<R
 
     let settings = Setting::current().await?;
     let chosen = clean_opt(form.currency).map(|c| c.to_uppercase());
-    let eff_currency = chosen
-        .clone()
-        .unwrap_or_else(|| settings.currency.clone());
+    let eff_currency = chosen.clone().unwrap_or_else(|| settings.currency.clone());
     let precision = match Currency::find_by_code(&eff_currency).await? {
         Some(c) => c.precision as u32,
         None => money::precision(&eff_currency),

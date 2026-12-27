@@ -2,15 +2,7 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    EmptyState,
-    Field,
-    Input,
-    PageHeader,
-    Select,
-} from '@/components/ui';
+import { Button, Card, EmptyState, Field, Input, PageHeader, Select } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { CurrencyOption } from '@/lib/types';
 
@@ -31,9 +23,10 @@ export default function ExchangeRatesIndex({
 }: {
     default_currency: string;
     today: string;
-    currencies: Required<
-        Pick<CurrencyOption, 'id' | 'code' | 'name' | 'symbol' | 'precision' | 'is_default'>
-    > & { exchange_rate: number; active: boolean } extends infer T
+    currencies: Required<Pick<CurrencyOption, 'id' | 'code' | 'name' | 'symbol' | 'precision' | 'is_default'>> & {
+        exchange_rate: number;
+        active: boolean;
+    } extends infer T
         ? T[]
         : never;
     history: RateHistoryRow[];
@@ -41,8 +34,7 @@ export default function ExchangeRatesIndex({
     const { t } = useT();
 
     // Live Currency Converter (حاسبة المصارفة)
-    const nonDefault =
-        currencies.find((c) => !c.is_default)?.code ?? default_currency;
+    const nonDefault = currencies.find((c) => !c.is_default)?.code ?? default_currency;
     const [calcAmount, setCalcAmount] = useState('100');
     const [calcFrom, setCalcFrom] = useState(nonDefault);
     const [calcTo, setCalcTo] = useState(default_currency);
@@ -76,10 +68,7 @@ export default function ExchangeRatesIndex({
     const form = useForm({
         from_currency: nonDefault,
         to_currency: default_currency,
-        rate:
-            String(
-                currencies.find((c) => c.code === nonDefault)?.exchange_rate ?? 1,
-            ),
+        rate: String(currencies.find((c) => c.code === nonDefault)?.exchange_rate ?? 1),
         effective_date: today,
         notes: '',
     });
@@ -127,13 +116,9 @@ export default function ExchangeRatesIndex({
                                     <span className="font-mono text-lg font-bold text-slate-900 dark:text-white">
                                         {cur.code}
                                     </span>
-                                    <span className="text-sm text-slate-500 dark:text-slate-400">
-                                        ({cur.symbol})
-                                    </span>
+                                    <span className="text-sm text-slate-500 dark:text-slate-400">({cur.symbol})</span>
                                 </div>
-                                <p className="text-xs text-slate-500 dark:text-slate-400">
-                                    {cur.name}
-                                </p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400">{cur.name}</p>
                             </div>
                             {cur.is_default ? (
                                 <span className="rounded-full bg-teal-100 px-2.5 py-0.5 text-[11px] font-semibold text-teal-800 dark:bg-teal-900/50 dark:text-teal-300">
@@ -194,10 +179,7 @@ export default function ExchangeRatesIndex({
                         </Field>
                         <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_1fr]">
                             <Field label={t('From currency')}>
-                                <Select
-                                    value={calcFrom}
-                                    onChange={(e) => setCalcFrom(e.target.value)}
-                                >
+                                <Select value={calcFrom} onChange={(e) => setCalcFrom(e.target.value)}>
                                     {currencies.map((c) => (
                                         <option key={c.code} value={c.code}>
                                             {c.code} — {c.symbol}
@@ -215,10 +197,7 @@ export default function ExchangeRatesIndex({
                                 ⇄
                             </Button>
                             <Field label={t('To currency')}>
-                                <Select
-                                    value={calcTo}
-                                    onChange={(e) => setCalcTo(e.target.value)}
-                                >
+                                <Select value={calcTo} onChange={(e) => setCalcTo(e.target.value)}>
                                     {currencies.map((c) => (
                                         <option key={c.code} value={c.code}>
                                             {c.code} — {c.symbol}
@@ -246,9 +225,7 @@ export default function ExchangeRatesIndex({
                                     </p>
                                 </>
                             ) : (
-                                <p className="text-sm text-slate-500">
-                                    {t('Enter a valid amount to convert.')}
-                                </p>
+                                <p className="text-sm text-slate-500">{t('Enter a valid amount to convert.')}</p>
                             )}
                         </div>
                     </div>
@@ -261,15 +238,10 @@ export default function ExchangeRatesIndex({
                     </h2>
                     <form onSubmit={submitRate} className="space-y-4">
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Field
-                                label={t('From currency')}
-                                error={form.errors.from_currency}
-                            >
+                            <Field label={t('From currency')} error={form.errors.from_currency}>
                                 <Select
                                     value={form.data.from_currency}
-                                    onChange={(e) =>
-                                        form.setData('from_currency', e.target.value)
-                                    }
+                                    onChange={(e) => form.setData('from_currency', e.target.value)}
                                 >
                                     {currencies.map((c) => (
                                         <option key={c.code} value={c.code}>
@@ -278,15 +250,10 @@ export default function ExchangeRatesIndex({
                                     ))}
                                 </Select>
                             </Field>
-                            <Field
-                                label={t('To currency')}
-                                error={form.errors.to_currency}
-                            >
+                            <Field label={t('To currency')} error={form.errors.to_currency}>
                                 <Select
                                     value={form.data.to_currency}
-                                    onChange={(e) =>
-                                        form.setData('to_currency', e.target.value)
-                                    }
+                                    onChange={(e) => form.setData('to_currency', e.target.value)}
                                 >
                                     {currencies.map((c) => (
                                         <option key={c.code} value={c.code}>
@@ -311,16 +278,11 @@ export default function ExchangeRatesIndex({
                                     required
                                 />
                             </Field>
-                            <Field
-                                label={t('Effective date')}
-                                error={form.errors.effective_date}
-                            >
+                            <Field label={t('Effective date')} error={form.errors.effective_date}>
                                 <Input
                                     type="date"
                                     value={form.data.effective_date}
-                                    onChange={(e) =>
-                                        form.setData('effective_date', e.target.value)
-                                    }
+                                    onChange={(e) => form.setData('effective_date', e.target.value)}
                                     required
                                 />
                             </Field>

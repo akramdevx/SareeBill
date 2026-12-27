@@ -102,22 +102,18 @@ pub async fn index(Query(filters): Query<UserFilters>) -> laravel::Result<Page> 
         (_, false) => query.latest(User::id),
     };
 
-    let users = query
-        .paginate(25)
-        .await?
-        .with_query_string()
-        .map(|user| {
-            serde_json::json!({
-                "id": user.id,
-                "name": user.name,
-                "email": user.email,
-                "is_owner": user.is_business_owner(),
-                "roles": user.roles.iter().map(|role| serde_json::json!({
-                    "id": role.id,
-                    "name": role.name,
-                })).collect::<Vec<_>>(),
-            })
-        });
+    let users = query.paginate(25).await?.with_query_string().map(|user| {
+        serde_json::json!({
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "is_owner": user.is_business_owner(),
+            "roles": user.roles.iter().map(|role| serde_json::json!({
+                "id": role.id,
+                "name": role.name,
+            })).collect::<Vec<_>>(),
+        })
+    });
 
     Ok(inertia::render(
         "users/Index",

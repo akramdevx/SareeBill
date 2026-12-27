@@ -84,15 +84,42 @@ pub const PERMISSION_GROUPS: &[PermissionGroupSpec] = &[
         label: "Invoices",
         category: "resource",
         permissions: &[
-            PermissionSpec { name: "view_any_invoice", label: "View Any" },
-            PermissionSpec { name: "view_invoice", label: "View" },
-            PermissionSpec { name: "create_invoice", label: "Create" },
-            PermissionSpec { name: "update_invoice", label: "Update" },
-            PermissionSpec { name: "delete_invoice", label: "Delete" },
-            PermissionSpec { name: "issue_invoice", label: "Issue" },
-            PermissionSpec { name: "cancel_invoice", label: "Cancel" },
-            PermissionSpec { name: "duplicate_invoice", label: "Duplicate" },
-            PermissionSpec { name: "pay_invoice", label: "Record payment" },
+            PermissionSpec {
+                name: "view_any_invoice",
+                label: "View Any",
+            },
+            PermissionSpec {
+                name: "view_invoice",
+                label: "View",
+            },
+            PermissionSpec {
+                name: "create_invoice",
+                label: "Create",
+            },
+            PermissionSpec {
+                name: "update_invoice",
+                label: "Update",
+            },
+            PermissionSpec {
+                name: "delete_invoice",
+                label: "Delete",
+            },
+            PermissionSpec {
+                name: "issue_invoice",
+                label: "Issue",
+            },
+            PermissionSpec {
+                name: "cancel_invoice",
+                label: "Cancel",
+            },
+            PermissionSpec {
+                name: "duplicate_invoice",
+                label: "Duplicate",
+            },
+            PermissionSpec {
+                name: "pay_invoice",
+                label: "Record payment",
+            },
         ],
     },
     PermissionGroupSpec {
@@ -100,11 +127,26 @@ pub const PERMISSION_GROUPS: &[PermissionGroupSpec] = &[
         label: "Customers",
         category: "resource",
         permissions: &[
-            PermissionSpec { name: "view_any_customer", label: "View Any" },
-            PermissionSpec { name: "view_customer", label: "View" },
-            PermissionSpec { name: "create_customer", label: "Create" },
-            PermissionSpec { name: "update_customer", label: "Update" },
-            PermissionSpec { name: "delete_customer", label: "Delete" },
+            PermissionSpec {
+                name: "view_any_customer",
+                label: "View Any",
+            },
+            PermissionSpec {
+                name: "view_customer",
+                label: "View",
+            },
+            PermissionSpec {
+                name: "create_customer",
+                label: "Create",
+            },
+            PermissionSpec {
+                name: "update_customer",
+                label: "Update",
+            },
+            PermissionSpec {
+                name: "delete_customer",
+                label: "Delete",
+            },
         ],
     },
     PermissionGroupSpec {
@@ -112,11 +154,26 @@ pub const PERMISSION_GROUPS: &[PermissionGroupSpec] = &[
         label: "Products & Services",
         category: "resource",
         permissions: &[
-            PermissionSpec { name: "view_any_product", label: "View Any" },
-            PermissionSpec { name: "view_product", label: "View" },
-            PermissionSpec { name: "create_product", label: "Create" },
-            PermissionSpec { name: "update_product", label: "Update" },
-            PermissionSpec { name: "delete_product", label: "Delete" },
+            PermissionSpec {
+                name: "view_any_product",
+                label: "View Any",
+            },
+            PermissionSpec {
+                name: "view_product",
+                label: "View",
+            },
+            PermissionSpec {
+                name: "create_product",
+                label: "Create",
+            },
+            PermissionSpec {
+                name: "update_product",
+                label: "Update",
+            },
+            PermissionSpec {
+                name: "delete_product",
+                label: "Delete",
+            },
         ],
     },
     PermissionGroupSpec {
@@ -124,9 +181,18 @@ pub const PERMISSION_GROUPS: &[PermissionGroupSpec] = &[
         label: "Payments",
         category: "resource",
         permissions: &[
-            PermissionSpec { name: "view_any_payment", label: "View Any" },
-            PermissionSpec { name: "view_payment", label: "View" },
-            PermissionSpec { name: "reverse_payment", label: "Reverse" },
+            PermissionSpec {
+                name: "view_any_payment",
+                label: "View Any",
+            },
+            PermissionSpec {
+                name: "view_payment",
+                label: "View",
+            },
+            PermissionSpec {
+                name: "reverse_payment",
+                label: "Reverse",
+            },
         ],
     },
     PermissionGroupSpec {
@@ -134,11 +200,26 @@ pub const PERMISSION_GROUPS: &[PermissionGroupSpec] = &[
         label: "Users",
         category: "resource",
         permissions: &[
-            PermissionSpec { name: "view_any_user", label: "View Any" },
-            PermissionSpec { name: "view_user", label: "View" },
-            PermissionSpec { name: "create_user", label: "Create" },
-            PermissionSpec { name: "update_user", label: "Update" },
-            PermissionSpec { name: "delete_user", label: "Delete" },
+            PermissionSpec {
+                name: "view_any_user",
+                label: "View Any",
+            },
+            PermissionSpec {
+                name: "view_user",
+                label: "View",
+            },
+            PermissionSpec {
+                name: "create_user",
+                label: "Create",
+            },
+            PermissionSpec {
+                name: "update_user",
+                label: "Update",
+            },
+            PermissionSpec {
+                name: "delete_user",
+                label: "Delete",
+            },
         ],
     },
     PermissionGroupSpec {
@@ -146,11 +227,26 @@ pub const PERMISSION_GROUPS: &[PermissionGroupSpec] = &[
         label: "Roles",
         category: "resource",
         permissions: &[
-            PermissionSpec { name: "view_any_role", label: "View Any" },
-            PermissionSpec { name: "view_role", label: "View" },
-            PermissionSpec { name: "create_role", label: "Create" },
-            PermissionSpec { name: "update_role", label: "Update" },
-            PermissionSpec { name: "delete_role", label: "Delete" },
+            PermissionSpec {
+                name: "view_any_role",
+                label: "View Any",
+            },
+            PermissionSpec {
+                name: "view_role",
+                label: "View",
+            },
+            PermissionSpec {
+                name: "create_role",
+                label: "Create",
+            },
+            PermissionSpec {
+                name: "update_role",
+                label: "Update",
+            },
+            PermissionSpec {
+                name: "delete_role",
+                label: "Delete",
+            },
         ],
     },
     PermissionGroupSpec {
@@ -158,10 +254,22 @@ pub const PERMISSION_GROUPS: &[PermissionGroupSpec] = &[
         label: "Pages",
         category: "page",
         permissions: &[
-            PermissionSpec { name: "view_dashboard", label: "Dashboard" },
-            PermissionSpec { name: "view_reports", label: "Reports" },
-            PermissionSpec { name: "export_reports", label: "Export CSV" },
-            PermissionSpec { name: "manage_settings", label: "Settings" },
+            PermissionSpec {
+                name: "view_dashboard",
+                label: "Dashboard",
+            },
+            PermissionSpec {
+                name: "view_reports",
+                label: "Reports",
+            },
+            PermissionSpec {
+                name: "export_reports",
+                label: "Export CSV",
+            },
+            PermissionSpec {
+                name: "manage_settings",
+                label: "Settings",
+            },
         ],
     },
 ];
@@ -196,20 +304,17 @@ pub async fn sync_shield_permissions() -> laravel::Result<usize> {
         }
     }
 
-    let super_admin = match Role::first_where(
-        Role::name.eq(SUPER_ADMIN_ROLE) & Role::guard_name.eq(DEFAULT_GUARD),
-    )
-    .await?
-    {
-        Some(role) => role,
-        None => {
-            create!(Role {
-                name: SUPER_ADMIN_ROLE,
-                guard_name: DEFAULT_GUARD,
-            })
-            .await?
-        }
-    };
+    let super_admin =
+        match Role::first_where(Role::name.eq(SUPER_ADMIN_ROLE) & Role::guard_name.eq(DEFAULT_GUARD)).await? {
+            Some(role) => role,
+            None => {
+                create!(Role {
+                    name: SUPER_ADMIN_ROLE,
+                    guard_name: DEFAULT_GUARD,
+                })
+                .await?
+            }
+        };
 
     let super_admin_id = super_admin.id;
     let all_perms = Permission::query()
@@ -237,8 +342,7 @@ pub async fn grouped_permissions() -> laravel::Result<Vec<PermissionGroup>> {
         .get()
         .await?;
 
-    let by_name: std::collections::HashMap<&str, i64> =
-        rows.iter().map(|p| (p.name.as_str(), p.id)).collect();
+    let by_name: std::collections::HashMap<&str, i64> = rows.iter().map(|p| (p.name.as_str(), p.id)).collect();
 
     let mut groups = Vec::with_capacity(PERMISSION_GROUPS.len());
     for group in PERMISSION_GROUPS {

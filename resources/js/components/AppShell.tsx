@@ -1,13 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import {
-    type ComponentType,
-    type ReactNode,
-    type SVGProps,
-    useEffect,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
+import { type ComponentType, type ReactNode, type SVGProps, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
     CheckCircleIcon,
@@ -35,6 +27,7 @@ interface NavItem {
     label: string;
     icon: ComponentType<SVGProps<SVGSVGElement>>;
     match: (url: string) => boolean;
+    permission?: string;
 }
 
 interface SearchHit {
@@ -58,36 +51,42 @@ const INVOICING_NAV: NavItem[] = [
         label: 'Dashboard',
         icon: DashboardIcon,
         match: (u) => u === '/' || u === '/dashboard',
+        permission: 'view_dashboard',
     },
     {
         href: '/invoices',
         label: 'Invoices',
         icon: InvoiceIcon,
         match: (u) => u.startsWith('/invoices'),
+        permission: 'view_any_invoice',
     },
     {
         href: '/customers',
         label: 'Customers',
         icon: CustomersIcon,
         match: (u) => u.startsWith('/customers'),
+        permission: 'view_any_customer',
     },
     {
         href: '/products',
         label: 'Products & Services',
         icon: ProductsIcon,
         match: (u) => u.startsWith('/products'),
+        permission: 'view_any_product',
     },
     {
         href: '/payments',
         label: 'Payments',
         icon: PaymentsIcon,
         match: (u) => u.startsWith('/payments'),
+        permission: 'view_any_payment',
     },
     {
         href: '/reports',
         label: 'Reports',
         icon: ReportsIcon,
         match: (u) => u.startsWith('/reports'),
+        permission: 'view_reports',
     },
 ];
 
@@ -97,34 +96,37 @@ const ADMIN_NAV: NavItem[] = [
         label: 'Currencies',
         icon: GlobeIcon,
         match: (u) => u.startsWith('/currencies'),
+        permission: 'manage_settings',
     },
     {
         href: '/exchange-rates',
         label: 'Exchange rates',
         icon: PaymentsIcon,
         match: (u) => u.startsWith('/exchange-rates'),
+        permission: 'manage_settings',
     },
     {
         href: '/users',
         label: 'Users',
         icon: UsersIcon,
         match: (u) => u.startsWith('/users'),
+        permission: 'view_any_user',
     },
     {
         href: '/roles',
         label: 'Roles',
         icon: ShieldIcon,
         match: (u) => u.startsWith('/roles'),
+        permission: 'view_any_role',
     },
     {
         href: '/settings',
         label: 'Settings',
         icon: SettingsIcon,
         match: (u) => u.startsWith('/settings'),
+        permission: 'manage_settings',
     },
 ];
-
-const ALL_NAV: NavItem[] = [...INVOICING_NAV, ...ADMIN_NAV];
 
 function initialsOf(name: string): string {
     return (
@@ -166,8 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     useEffect(() => {
         const stored = localStorage.getItem('sareebill-theme');
         const prefersDark =
-            stored === 'dark' ||
-            (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            stored === 'dark' || (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
         setDark(prefersDark);
         document.documentElement.classList.toggle('dark', prefersDark);
     }, []);
@@ -244,14 +245,28 @@ export function AppShell({ children }: { children: ReactNode }) {
         };
     }, [searchQuery, searchOpen]);
 
+    const user = props.auth?.user;
+
+    const can = (permission?: string) =>
+        !permission ||
+        !!user?.is_owner ||
+        !!user?.roles?.includes('super_admin') ||
+        !!user?.permissions?.includes(permission);
+
+    const visibleInvoicingNav = useMemo(() => INVOICING_NAV.filter((item) => can(item.permission)), [user]);
+    const visibleAdminNav = useMemo(() => ADMIN_NAV.filter((item) => can(item.permission)), [user]);
+    const visibleAllNav = useMemo(
+        () => [...visibleInvoicingNav, ...visibleAdminNav],
+        [visibleInvoicingNav, visibleAdminNav],
+    );
+
     const filteredPages = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
-        if (!q) return ALL_NAV;
-        return ALL_NAV.filter(
-            (item) =>
-                item.label.toLowerCase().includes(q) || t(item.label).toLowerCase().includes(q),
+        if (!q) return visibleAllNav;
+        return visibleAllNav.filter(
+            (item) => item.label.toLowerCase().includes(q) || t(item.label).toLowerCase().includes(q),
         );
-    }, [searchQuery, t]);
+    }, [searchQuery, t, visibleAllNav]);
 
     const hasRemoteResults =
         results.invoices.length > 0 ||
@@ -283,40 +298,40 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
 
     const pathname = url.split('?')[0];
-    const user = props.auth?.user;
 
-    const renderGroup = (title: string, items: NavItem[]) => (
-        <div className="space-y-1">
-            <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase dark:text-slate-500">
-                {t(title)}
-            </p>
-            {items.map((item) => {
-                const active = item.match(pathname);
-                const Icon = item.icon;
-                return (
-                    <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMenuOpen(false)}
-                        className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
-                            active
-                                ? 'bg-teal-700 text-white shadow-sm shadow-teal-900/15 dark:bg-teal-600'
-                                : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
-                        }`}
-                    >
-                        <Icon
-                            className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+    const renderGroup = (title: string, items: NavItem[]) =>
+        items.length === 0 ? null : (
+            <div className="space-y-1">
+                <p className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-400 uppercase dark:text-slate-500">
+                    {t(title)}
+                </p>
+                {items.map((item) => {
+                    const active = item.match(pathname);
+                    const Icon = item.icon;
+                    return (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setMenuOpen(false)}
+                            className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
                                 active
-                                    ? 'text-white'
-                                    : 'text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-200'
+                                    ? 'bg-teal-700 text-white shadow-sm shadow-teal-900/15 dark:bg-teal-600'
+                                    : 'text-slate-600 hover:bg-slate-100/90 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100'
                             }`}
-                        />
-                        <span className="truncate">{t(item.label)}</span>
-                    </Link>
-                );
-            })}
-        </div>
-    );
+                        >
+                            <Icon
+                                className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+                                    active
+                                        ? 'text-white'
+                                        : 'text-slate-400 group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-200'
+                                }`}
+                            />
+                            <span className="truncate">{t(item.label)}</span>
+                        </Link>
+                    );
+                })}
+            </div>
+        );
 
     const sidebarContent = (
         <div className="flex h-full flex-col bg-white dark:bg-slate-900">
@@ -335,17 +350,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-                {renderGroup('Invoicing', INVOICING_NAV)}
-                {renderGroup('Administration', ADMIN_NAV)}
+                {renderGroup('Invoicing', visibleInvoicingNav)}
+                {renderGroup('Administration', visibleAdminNav)}
             </nav>
         </div>
     );
 
-    const renderSearchGroup = (
-        title: string,
-        items: SearchHit[],
-        Icon: ComponentType<SVGProps<SVGSVGElement>>,
-    ) => {
+    const renderSearchGroup = (title: string, items: SearchHit[], Icon: ComponentType<SVGProps<SVGSVGElement>>) => {
         if (items.length === 0) return null;
         return (
             <div>
@@ -391,11 +402,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <aside
                 className={`fixed inset-y-0 start-0 z-40 w-64 border-e border-slate-200/80 bg-white shadow-sm transition-transform lg:translate-x-0 dark:border-slate-800/80 dark:bg-slate-900 ${
-                    menuOpen
-                        ? 'translate-x-0'
-                        : dir === 'rtl'
-                          ? 'translate-x-full'
-                          : '-translate-x-full'
+                    menuOpen ? 'translate-x-0' : dir === 'rtl' ? 'translate-x-full' : '-translate-x-full'
                 }`}
             >
                 {sidebarContent}
@@ -479,9 +486,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                                                 {user.email}
                                             </p>
                                             <span className="mt-1.5 inline-flex rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
-                                                {user.is_owner
-                                                    ? t('Owner')
-                                                    : (user.roles?.[0] ?? t('Staff'))}
+                                                {user.is_owner ? t('Owner') : (user.roles?.[0] ?? t('Staff'))}
                                             </span>
                                         </div>
 
@@ -494,14 +499,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                                                 <UsersIcon className="h-4 w-4 text-slate-400" />
                                                 {t('Profile')}
                                             </Link>
-                                            <Link
-                                                href="/settings"
-                                                onClick={() => setProfileOpen(false)}
-                                                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                                            >
-                                                <SettingsIcon className="h-4 w-4 text-slate-400" />
-                                                {t('Settings')}
-                                            </Link>
+                                            {can('manage_settings') && (
+                                                <Link
+                                                    href="/settings"
+                                                    onClick={() => setProfileOpen(false)}
+                                                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                                                >
+                                                    <SettingsIcon className="h-4 w-4 text-slate-400" />
+                                                    {t('Settings')}
+                                                </Link>
+                                            )}
                                         </div>
 
                                         <div className="border-t border-slate-100 pt-1 dark:border-slate-800">
@@ -528,7 +535,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                             <span>{t(props.status)}</span>
                         </div>
                     )}
-                    {children}
+                    <div key={pathname} className="page-enter">
+                        {children}
+                    </div>
                 </main>
             </div>
 
@@ -561,24 +570,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
                         <div className="max-h-96 space-y-4 overflow-y-auto p-3">
                             {searching && (
-                                <p className="px-3 py-4 text-center text-xs text-slate-400">
-                                    {t('Searching...')}
-                                </p>
+                                <p className="px-3 py-4 text-center text-xs text-slate-400">{t('Searching...')}</p>
                             )}
 
                             {!searching && hasRemoteResults && (
                                 <div className="space-y-3">
                                     {renderSearchGroup('Invoices', results.invoices, InvoiceIcon)}
-                                    {renderSearchGroup(
-                                        'Customers',
-                                        results.customers,
-                                        CustomersIcon,
-                                    )}
-                                    {renderSearchGroup(
-                                        'Products & Services',
-                                        results.products,
-                                        ProductsIcon,
-                                    )}
+                                    {renderSearchGroup('Customers', results.customers, CustomersIcon)}
+                                    {renderSearchGroup('Products & Services', results.products, ProductsIcon)}
                                     {renderSearchGroup('Payments', results.payments, PaymentsIcon)}
                                 </div>
                             )}
@@ -607,14 +606,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                                 </div>
                             )}
 
-                            {!searching &&
-                                searchQuery.trim() &&
-                                !hasRemoteResults &&
-                                filteredPages.length === 0 && (
-                                    <p className="px-3 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                                        {t('No results found.')}
-                                    </p>
-                                )}
+                            {!searching && searchQuery.trim() && !hasRemoteResults && filteredPages.length === 0 && (
+                                <p className="px-3 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                                    {t('No results found.')}
+                                </p>
+                            )}
                         </div>
                     </div>
                 </div>

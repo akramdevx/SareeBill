@@ -67,17 +67,12 @@ export default function Profile({ user }: { user: AuthUser }) {
                         {t('Update password')}
                     </h2>
                     <form onSubmit={savePassword} className="space-y-4">
-                        <Field
-                            label={t('Current password')}
-                            error={passwordForm.errors.current_password}
-                        >
+                        <Field label={t('Current password')} error={passwordForm.errors.current_password}>
                             <Input
                                 type="password"
                                 autoComplete="current-password"
                                 value={passwordForm.data.current_password}
-                                onChange={(e) =>
-                                    passwordForm.setData('current_password', e.target.value)
-                                }
+                                onChange={(e) => passwordForm.setData('current_password', e.target.value)}
                                 required
                             />
                         </Field>
@@ -87,26 +82,16 @@ export default function Profile({ user }: { user: AuthUser }) {
                                     type="password"
                                     autoComplete="new-password"
                                     value={passwordForm.data.password}
-                                    onChange={(e) =>
-                                        passwordForm.setData('password', e.target.value)
-                                    }
+                                    onChange={(e) => passwordForm.setData('password', e.target.value)}
                                     required
                                 />
                             </Field>
-                            <Field
-                                label={t('Confirm password')}
-                                error={passwordForm.errors.password_confirmation}
-                            >
+                            <Field label={t('Confirm password')} error={passwordForm.errors.password_confirmation}>
                                 <Input
                                     type="password"
                                     autoComplete="new-password"
                                     value={passwordForm.data.password_confirmation}
-                                    onChange={(e) =>
-                                        passwordForm.setData(
-                                            'password_confirmation',
-                                            e.target.value,
-                                        )
-                                    }
+                                    onChange={(e) => passwordForm.setData('password_confirmation', e.target.value)}
                                     required
                                 />
                             </Field>

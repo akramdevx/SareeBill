@@ -1,15 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 
 import { AppShell } from '@/components/AppShell';
-import {
-    Button,
-    Card,
-    Field,
-    Input,
-    PageHeader,
-    Select,
-    Textarea,
-} from '@/components/ui';
+import { Button, Card, Field, Input, PageHeader, Select, Textarea } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { CurrencyOption } from '@/lib/types';
 
@@ -51,12 +43,11 @@ export default function SettingsEdit({
         tax_rate: settings.tax_rate,
         terms: settings.terms ?? '',
         footer: settings.footer ?? '',
-        _method: 'put',
     });
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post('/settings', { forceFormData: true });
+        form.put('/settings', { forceFormData: true });
     };
 
     return (
@@ -78,16 +69,10 @@ export default function SettingsEdit({
                             />
                         </Field>
                         <Field label={t('Tax ID')} error={form.errors.tax_id}>
-                            <Input
-                                value={form.data.tax_id}
-                                onChange={(e) => form.setData('tax_id', e.target.value)}
-                            />
+                            <Input value={form.data.tax_id} onChange={(e) => form.setData('tax_id', e.target.value)} />
                         </Field>
                         <Field label={t('Phone')} error={form.errors.phone}>
-                            <Input
-                                value={form.data.phone}
-                                onChange={(e) => form.setData('phone', e.target.value)}
-                            />
+                            <Input value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} />
                         </Field>
                         <Field label={t('Email')} error={form.errors.email}>
                             <Input
@@ -96,11 +81,7 @@ export default function SettingsEdit({
                                 onChange={(e) => form.setData('email', e.target.value)}
                             />
                         </Field>
-                        <Field
-                            label={t('Address')}
-                            error={form.errors.address}
-                            className="sm:col-span-2"
-                        >
+                        <Field label={t('Address')} error={form.errors.address} className="sm:col-span-2">
                             <Textarea
                                 value={form.data.address}
                                 onChange={(e) => form.setData('address', e.target.value)}
@@ -110,18 +91,14 @@ export default function SettingsEdit({
                             <Input
                                 type="file"
                                 accept="image/png,image/jpeg"
-                                onChange={(e) =>
-                                    form.setData('logo', e.target.files?.[0] ?? null)
-                                }
+                                onChange={(e) => form.setData('logo', e.target.files?.[0] ?? null)}
                             />
                         </Field>
                     </div>
                 </Card>
 
                 <Card className="p-6">
-                    <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">
-                        {t('Defaults')}
-                    </h2>
+                    <h2 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">{t('Defaults')}</h2>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Field label={t('Default currency')} error={form.errors.currency}>
                             <Select
@@ -135,28 +112,19 @@ export default function SettingsEdit({
                                 ))}
                             </Select>
                             <p className="mt-1 text-xs">
-                                <Link
-                                    href="/currencies"
-                                    className="text-teal-700 hover:underline dark:text-teal-400"
-                                >
+                                <Link href="/currencies" className="text-teal-700 hover:underline dark:text-teal-400">
                                     {t('Manage currencies')}
                                 </Link>
                             </p>
                         </Field>
                         <Field label={t('Currency format')} error={form.errors.format}>
-                            <Select
-                                value={form.data.format}
-                                onChange={(e) => form.setData('format', e.target.value)}
-                            >
+                            <Select value={form.data.format} onChange={(e) => form.setData('format', e.target.value)}>
                                 <option value="before">{form.data.currency} 12.34</option>
                                 <option value="after">12.34 {form.data.currency}</option>
                             </Select>
                         </Field>
                         <Field label={t('Default language')} error={form.errors.locale}>
-                            <Select
-                                value={form.data.locale}
-                                onChange={(e) => form.setData('locale', e.target.value)}
-                            >
+                            <Select value={form.data.locale} onChange={(e) => form.setData('locale', e.target.value)}>
                                 <option value="ar">العربية</option>
                                 <option value="en">English</option>
                             </Select>
@@ -176,21 +144,10 @@ export default function SettingsEdit({
                                 required
                             />
                         </Field>
-                        <Field
-                            label={t('Terms')}
-                            error={form.errors.terms}
-                            className="sm:col-span-2"
-                        >
-                            <Textarea
-                                value={form.data.terms}
-                                onChange={(e) => form.setData('terms', e.target.value)}
-                            />
+                        <Field label={t('Terms')} error={form.errors.terms} className="sm:col-span-2">
+                            <Textarea value={form.data.terms} onChange={(e) => form.setData('terms', e.target.value)} />
                         </Field>
-                        <Field
-                            label={t('Footer')}
-                            error={form.errors.footer}
-                            className="sm:col-span-2"
-                        >
+                        <Field label={t('Footer')} error={form.errors.footer} className="sm:col-span-2">
                             <Textarea
                                 value={form.data.footer}
                                 onChange={(e) => form.setData('footer', e.target.value)}

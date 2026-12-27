@@ -211,5 +211,6 @@
     "This currency is in use and cannot be deleted. Deactivate it instead.": "هذه العملة مستخدمة ولا يمكن حذفها. قم بتعطيلها بدلاً من ذلك.",
     "This currency is inactive and cannot be used for new invoices.": "هذه العملة غير نشطة ولا يمكن استخدامها لفواتير جديدة.",
     "This currency is inactive.": "هذه العملة غير نشطة.",
-    "Upload a PNG or JPEG image up to 2 MB.": "ارفع صورة PNG أو JPEG بحجم أقصى 2 ميجابايت."
+    "Upload a PNG or JPEG image up to 2 MB.": "ارفع صورة PNG أو JPEG بحجم أقصى 2 ميجابايت.",
+    "Item": "البند"
 }

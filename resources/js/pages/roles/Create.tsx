@@ -6,13 +6,7 @@ import { LinkButton, PageHeader } from '@/components/ui';
 import { useT } from '@/lib/i18n';
 import type { PermissionGroup } from '@/lib/types';
 
-export default function RolesCreate({
-    groups,
-    default_guard,
-}: {
-    groups: PermissionGroup[];
-    default_guard: string;
-}) {
+export default function RolesCreate({ groups, default_guard }: { groups: PermissionGroup[]; default_guard: string }) {
     const { t } = useT();
 
     return (
@@ -26,12 +20,7 @@ export default function RolesCreate({
                     </LinkButton>
                 }
             />
-            <RoleForm
-                groups={groups}
-                initialGuard={default_guard}
-                submitUrl="/roles"
-                method="post"
-            />
+            <RoleForm groups={groups} initialGuard={default_guard} submitUrl="/roles" method="post" />
         </AppShell>
     );
 }

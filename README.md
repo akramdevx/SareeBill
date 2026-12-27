@@ -1,21 +1,62 @@
-# SareeBill
+<div align="center">
+  <a href="https://akramdev.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="public/brand/akramdev-logo-dark.png" />
+      <source media="(prefers-color-scheme: light)" srcset="public/brand/akramdev-logo-light.png" />
+      <img src="public/brand/akramdev-logo-light.png" alt="akramdev" width="140" />
+    </picture>
+  </a>
 
-A lightweight, open-source invoicing application built with **Laravel for Rust** (`axum`, `tokio`, `sqlx`, PostgreSQL) and **Inertia v3 + React 19 + TypeScript + Tailwind CSS v4**.
+  <h1>SareeBill</h1>
 
-Migrated from InvoiceKit with exact integer minor-unit arithmetic (`i128` intermediates), immutable issued invoices & payments, bilingual English/Arabic UI (LTR/RTL), thermal receipt & A4 printing, and Chromium PDF export.
+  <p>
+    A fast, lightweight, open-source invoicing application built with
+    <strong>Laravel for Rust</strong> (<code>axum</code>, <code>tokio</code>, <code>sqlx</code>, PostgreSQL)
+    and <strong>Inertia v3 + React 19 + TypeScript + Tailwind CSS v4</strong>.
+  </p>
+
+  <p>
+    Built by <a href="https://akramdev.com"><strong>akramdev</strong></a>
+  </p>
+</div>
+
+---
 
 ## Features
 
-- **Exact Money & Tax Engine**: 0/2/3 decimal currencies (`JPY`, `USD`, `KWD`, etc.), half-up rounding, fixed or percentage discounts, and tax calculation with no floating-point drift.
+- **Exact Money & Tax Engine**: Supports 0/2/3 decimal currencies (`YER`, `SAR`, `USD`, `JPY`, `KWD`, etc.), half-up rounding, fixed or percentage discounts, and exact integer minor-unit arithmetic (`i128` intermediates) with no floating-point drift.
+- **Multi-Currency & Exchange Rates**: Manage active currencies, default currency, and historical exchange rates with unified converted totals on reports.
 - **Immutable Ledger**: Issued invoices and payments cannot be modified or deleted. Supports draft editing with optimistic revision checks, idempotency tokens, invoice cancellation (when unpaid), and payment reversal.
-- **Owner-Only Access**: Single business owner (`is_owner = true`) created via `invoice:owner`. Staff accounts are managed under Users & Roles.
-- **Bilingual EN / AR (RTL/LTR)**: Arabic default with live switching (`POST /locale`), persisted in `settings.locale` for the owner and session for guests.
+- **Role-Based Access Control (Shield)**: Single protected business owner (`is_owner = true`) created via `invoice:owner`, plus customizable roles and granular permissions enforced across routes, global search, and sidebar navigation.
+- **Bilingual EN / AR (RTL/LTR)**: Seamless Arabic & English switching (`POST /locale`), persisted in `settings.locale` for the owner and session for guests.
 - **Reports & CSV Export**: Sales, paid, open, customer balances, and payment history reports with UTF-8 BOM CSV export and spreadsheet formula sanitization.
-- **Printing & PDF**: Printable HTML for `A4`, `80mm`, and `58mm` thermal receipts with strict CSP headers, embedded logo data URIs, and headless Chromium PDF rendering via `CHROME_PATH`.
+- **Printing & PDF Export**: Printable HTML for `A4`, `80mm`, and `58mm` thermal receipts with strict CSP headers, embedded logo data URIs, and headless Chromium PDF rendering via `CHROME_PATH`.
+- **Global Quick Search (`⌘K`)**: Instant permission-scoped search across invoices, customers, products, payments, and navigation pages.
+
+## Screenshots
+
+### Dashboard
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Invoices
+![Invoices](docs/screenshots/invoices.png)
+
+### Reports & Unified Totals
+![Reports](docs/screenshots/reports.png)
+
+### Roles & Permissions
+![Roles & Permissions](docs/screenshots/roles.png)
+
+### Exchange Rates
+![Exchange Rates](docs/screenshots/exchange-rates.png)
+
+### Sign In
+![Sign In](docs/screenshots/login.png)
 
 ## Local Development
 
 ### Prerequisites
+
 - Rust `1.99+`
 - Node `22+`
 - PostgreSQL `16+`
@@ -30,13 +71,13 @@ cargo run -- migrate
 cargo run -- invoice:owner   # Create the single business owner account
 ```
 
-To load the optional demo dataset (local/testing only, requires an empty ledger):
+To load the optional demo dataset (requires `APP_ENV=local` and an empty ledger):
 
 ```bash
 cargo run -- db:seed
 ```
 
-Start the dev server and Vite frontend:
+Install frontend dependencies and start the dev server:
 
 ```bash
 npm install
@@ -66,6 +107,10 @@ docker compose exec app sareebill invoice:owner
 ```
 
 The application listens on `http://localhost:8000` and runs pending migrations automatically on startup.
+
+## Author
+
+**akramdev** — [akramdev.com](https://akramdev.com)
 
 ## License
 

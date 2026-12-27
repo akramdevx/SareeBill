@@ -1,12 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 
-import {
-    AlertIcon,
-    PaymentsIcon,
-    PlusIcon,
-    TrendUpIcon,
-    WalletIcon,
-} from '@/components/Icons';
+import { AlertIcon, PaymentsIcon, PlusIcon, TrendUpIcon, WalletIcon } from '@/components/Icons';
 import { AppShell } from '@/components/AppShell';
 import { Card, EmptyState, LinkButton, PageHeader, StatusBadge } from '@/components/ui';
 import { useT } from '@/lib/i18n';
@@ -50,10 +44,7 @@ function TrendChart({ data }: { data: TrendPoint[] }) {
     const innerW = width - padX * 2;
     const innerH = height - padTop - padBottom;
 
-    const maxVal = Math.max(
-        1,
-        ...data.map((point) => Math.max(point.sales, point.collected)),
-    );
+    const maxVal = Math.max(1, ...data.map((point) => Math.max(point.sales, point.collected)));
     const stepX = data.length > 1 ? innerW / (data.length - 1) : innerW;
 
     const coords = (getter: (point: TrendPoint) => number) =>
@@ -187,25 +178,16 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
                     {rows.map((row) => (
-                        <tr
-                            key={row.id}
-                            className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
-                        >
+                        <tr key={row.id} className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                             <td className="px-5 py-3.5 font-semibold">
                                 <Link
-                                    href={
-                                        row.status === 'draft'
-                                            ? `/invoices/${row.id}/edit`
-                                            : `/invoices/${row.id}`
-                                    }
+                                    href={row.status === 'draft' ? `/invoices/${row.id}/edit` : `/invoices/${row.id}`}
                                     className="text-teal-700 hover:underline dark:text-teal-400"
                                 >
                                     {row.number ?? `#${row.id}`}
                                 </Link>
                             </td>
-                            <td className="px-5 py-3.5 text-slate-700 dark:text-slate-300">
-                                {row.customer_name}
-                            </td>
+                            <td className="px-5 py-3.5 text-slate-700 dark:text-slate-300">{row.customer_name}</td>
                             <td className="px-5 py-3.5">
                                 <StatusBadge status={row.status} />
                             </td>

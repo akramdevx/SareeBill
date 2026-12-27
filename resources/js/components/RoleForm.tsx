@@ -48,10 +48,7 @@ export function RoleForm({
     const [activeTab, setActiveTab] = useState<'resource' | 'page'>('resource');
     const [search, setSearch] = useState('');
 
-    const allPermissionIds = useMemo(
-        () => groups.flatMap((group) => group.permissions.map((p) => p.id)),
-        [groups],
-    );
+    const allPermissionIds = useMemo(() => groups.flatMap((group) => group.permissions.map((p) => p.id)), [groups]);
 
     const form = useForm({
         name: initialName,
@@ -60,23 +57,14 @@ export function RoleForm({
 
     const selectedSet = useMemo(() => new Set(form.data.permissions), [form.data.permissions]);
 
-    const resourceGroups = useMemo(
-        () => groups.filter((group) => group.category === 'resource'),
-        [groups],
-    );
-    const pageGroups = useMemo(
-        () => groups.filter((group) => group.category === 'page'),
-        [groups],
-    );
+    const resourceGroups = useMemo(() => groups.filter((group) => group.category === 'resource'), [groups]);
+    const pageGroups = useMemo(() => groups.filter((group) => group.category === 'page'), [groups]);
 
     const resourceCount = useMemo(
         () => resourceGroups.reduce((sum, g) => sum + g.permissions.length, 0),
         [resourceGroups],
     );
-    const pageCount = useMemo(
-        () => pageGroups.reduce((sum, g) => sum + g.permissions.length, 0),
-        [pageGroups],
-    );
+    const pageCount = useMemo(() => pageGroups.reduce((sum, g) => sum + g.permissions.length, 0), [pageGroups]);
 
     const visibleGroups = useMemo(() => {
         const list = activeTab === 'resource' ? resourceGroups : pageGroups;
@@ -98,8 +86,7 @@ export function RoleForm({
             .filter((group) => group.permissions.length > 0);
     }, [activeTab, pageGroups, resourceGroups, search, t]);
 
-    const allSelected =
-        allPermissionIds.length > 0 && allPermissionIds.every((id) => selectedSet.has(id));
+    const allSelected = allPermissionIds.length > 0 && allPermissionIds.every((id) => selectedSet.has(id));
 
     const toggleAll = () => {
         if (isSuperAdmin) return;
@@ -174,16 +161,12 @@ export function RoleForm({
                                 disabled={isSuperAdmin}
                                 onClick={toggleAll}
                                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                                    allSelected
-                                        ? 'bg-teal-700 dark:bg-teal-600'
-                                        : 'bg-slate-300 dark:bg-slate-700'
+                                    allSelected ? 'bg-teal-700 dark:bg-teal-600' : 'bg-slate-300 dark:bg-slate-700'
                                 }`}
                             >
                                 <span
                                     className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform ${
-                                        allSelected
-                                            ? 'ltr:translate-x-5 rtl:-translate-x-5'
-                                            : 'translate-x-0'
+                                        allSelected ? 'ltr:translate-x-5 rtl:-translate-x-5' : 'translate-x-0'
                                     }`}
                                 />
                             </button>
@@ -263,12 +246,9 @@ export function RoleForm({
                     <div className="grid gap-4 lg:grid-cols-2">
                         {visibleGroups.map((group) => {
                             const Icon = GROUP_ICONS[group.key] ?? ShieldIcon;
-                            const selectedInGroup = group.permissions.filter((p) =>
-                                selectedSet.has(p.id),
-                            ).length;
+                            const selectedInGroup = group.permissions.filter((p) => selectedSet.has(p.id)).length;
                             const groupAllSelected =
-                                group.permissions.length > 0 &&
-                                selectedInGroup === group.permissions.length;
+                                group.permissions.length > 0 && selectedInGroup === group.permissions.length;
 
                             return (
                                 <Card key={group.key} className="overflow-hidden">
@@ -313,9 +293,7 @@ export function RoleForm({
                                                         onChange={() => togglePermission(perm.id)}
                                                         className="rounded border-slate-300 text-teal-700 focus:ring-teal-600"
                                                     />
-                                                    <span className="font-medium leading-tight">
-                                                        {t(perm.label)}
-                                                    </span>
+                                                    <span className="font-medium leading-tight">{t(perm.label)}</span>
                                                 </label>
                                             );
                                         })}

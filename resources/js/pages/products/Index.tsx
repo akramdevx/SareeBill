@@ -70,25 +70,23 @@ export default function ProductsIndex({
             <Head title={t('Products & Services')} />
             <PageHeader
                 title={t('Products & Services')}
-                actions={
-                    <LinkButton href="/products/create">+ {t('New product')}</LinkButton>
-                }
+                actions={<LinkButton href="/products/create">+ {t('New product')}</LinkButton>}
             />
 
             <Card className="mb-5 p-4">
                 <form onSubmit={apply} className="grid gap-3 sm:grid-cols-4">
-                    <Input
-                        placeholder={t('Search')}
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                    />
+                    <Input placeholder={t('Search')} value={search} onChange={(e) => setSearch(e.target.value)} />
                     <Select value={type} onChange={(e) => setType(e.target.value)}>
-                        <option value="">{t('Type')}: {t('All')}</option>
+                        <option value="">
+                            {t('Type')}: {t('All')}
+                        </option>
                         <option value="product">{t('Product')}</option>
                         <option value="service">{t('Service')}</option>
                     </Select>
                     <Select value={activeOnly} onChange={(e) => setActiveOnly(e.target.value)}>
-                        <option value="">{t('Status')}: {t('All')}</option>
+                        <option value="">
+                            {t('Status')}: {t('All')}
+                        </option>
                         <option value="true">{t('Active')}</option>
                         <option value="false">{t('Inactive')}</option>
                     </Select>
@@ -177,18 +175,12 @@ export default function ProductsIndex({
                                                 {product.name}
                                             </Link>
                                         </td>
-                                        <td className="px-4 py-3 text-slate-500">
-                                            {product.sku ?? '—'}
-                                        </td>
+                                        <td className="px-4 py-3 text-slate-500">{product.sku ?? '—'}</td>
                                         <td className="px-4 py-3">
-                                            {product.type === 'product'
-                                                ? t('Product')
-                                                : t('Service')}
+                                            {product.type === 'product' ? t('Product') : t('Service')}
                                         </td>
                                         <td className="px-4 py-3">{product.unit}</td>
-                                        <td className="px-4 py-3 text-end tabular-nums">
-                                            {product.price_formatted}
-                                        </td>
+                                        <td className="px-4 py-3 text-end tabular-nums">{product.price_formatted}</td>
                                         <td className="px-4 py-3">
                                             <span
                                                 className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
