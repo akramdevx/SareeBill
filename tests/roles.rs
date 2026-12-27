@@ -66,7 +66,7 @@ async fn owner_can_crud_roles_and_sync_permissions(app: Application) {
 
     let role = Role::first_where(Role::name.eq("accountant")).await.unwrap().unwrap();
 
-    app.get(&format!("/roles/{}/edit", role.id))
+    app.get(format!("/roles/{}/edit", role.id))
         .acting_as(&owner)
         .await
         .assert_ok();
@@ -88,7 +88,7 @@ async fn owner_can_crud_roles_and_sync_permissions(app: Application) {
     assert!(!staff.has_permission("manage_settings").await.unwrap());
 
     // Update role permissions to only view_any_invoice.
-    app.put(&format!("/roles/{}", role.id))
+    app.put(format!("/roles/{}", role.id))
         .acting_as(&owner)
         .json(json!({
             "name": "billing_viewer",
@@ -101,7 +101,7 @@ async fn owner_can_crud_roles_and_sync_permissions(app: Application) {
     assert!(!staff.has_permission("create_invoice").await.unwrap());
 
     // Delete custom role.
-    app.delete(&format!("/roles/{}", role.id))
+    app.delete(format!("/roles/{}", role.id))
         .acting_as(&owner)
         .await
         .assert_redirect_to("/roles");
@@ -122,7 +122,7 @@ async fn super_admin_role_is_protected_and_staff_cannot_access_roles(app: Applic
 
     app.get("/roles").acting_as(&staff).await.assert_status(403);
 
-    app.put(&format!("/roles/{}", super_admin.id))
+    app.put(format!("/roles/{}", super_admin.id))
         .acting_as(&owner)
         .json(json!({
             "name": "renamed_admin",
@@ -131,7 +131,7 @@ async fn super_admin_role_is_protected_and_staff_cannot_access_roles(app: Applic
         .await
         .assert_invalid(&["name"]);
 
-    app.delete(&format!("/roles/{}", super_admin.id))
+    app.delete(format!("/roles/{}", super_admin.id))
         .acting_as(&owner)
         .await
         .assert_status(403);

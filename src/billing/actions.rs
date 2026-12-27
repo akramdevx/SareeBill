@@ -372,12 +372,10 @@ pub async fn pay(invoice_id: i64, data: &PaymentData) -> laravel::Result<Payment
             let rate = data
                 .exchange_rate
                 .filter(|r| r.is_finite() && *r > 0.0)
-                .unwrap_or_else(|| {
-                    if inv_to_default > 0.0 {
-                        pay_cur.exchange_rate / inv_to_default
-                    } else {
-                        1.0
-                    }
+                .unwrap_or(if inv_to_default > 0.0 {
+                    pay_cur.exchange_rate / inv_to_default
+                } else {
+                    1.0
                 });
             let settled = money::convert_minor(paid_amt, pay_prec, inv_precision, rate)
                 .ok_or_else(|| invalid("amount", laravel::lang::get!("Could not convert this amount.")))?;

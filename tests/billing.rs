@@ -124,6 +124,8 @@ async fn issued_invoices_are_immutable_and_idempotency_is_enforced(_app: Applica
             method: "cash".to_owned(),
             reference: None,
             notes: None,
+            paid_currency: None,
+            exchange_rate: None,
         },
     )
     .await;
@@ -138,6 +140,8 @@ async fn issued_invoices_are_immutable_and_idempotency_is_enforced(_app: Applica
         method: "bank".to_owned(),
         reference: Some("TX-1".to_owned()),
         notes: None,
+        paid_currency: None,
+        exchange_rate: None,
     };
     let p1 = actions::pay(first.id, &payment_data).await.unwrap();
     let p2 = actions::pay(first.id, &payment_data).await.unwrap();
