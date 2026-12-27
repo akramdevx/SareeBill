@@ -9,7 +9,7 @@ use crate::billing::calculator::Item;
 use crate::billing::document;
 use crate::billing::money;
 use crate::http::middleware::is_supported;
-use crate::models::{Invoice, Payment};
+use crate::models::{Invoice, Payment, Seller, Setting};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -122,6 +122,10 @@ pub async fn preview(mut invoice: Invoice, Query(query): Query<DocumentQuery>) -
     invoice.load(Invoice::items).await?;
     invoice.load_sum(Invoice::receipts, Payment::amount).await?;
 
+    if invoice.number.is_none() {
+        invoice.seller = current_seller().await?;
+    }
+
     let logo = document::load_logo_data_uri(invoice.seller.logo.as_deref()).await;
     let html = document::render_html(&invoice, &paper, &locale, logo.as_deref(), false);
 
@@ -137,6 +141,10 @@ pub async fn pdf(mut invoice: Invoice, Query(query): Query<DocumentQuery>) -> la
     invoice.load(Invoice::items).await?;
     invoice.load_sum(Invoice::receipts, Payment::amount).await?;
 
+    if invoice.number.is_none() {
+        invoice.seller = current_seller().await?;
+    }
+
     let logo = document::load_logo_data_uri(invoice.seller.logo.as_deref()).await;
     let html = document::render_html(&invoice, &paper, &locale, logo.as_deref(), true);
     let bytes = document::render_pdf(&html).await?;
@@ -149,6 +157,20 @@ pub async fn pdf(mut invoice: Invoice, Query(query): Query<DocumentQuery>) -> la
         .with_header("content-disposition", filename)
         .with_header("cache-control", "private, no-store")
         .with_header("x-content-type-options", "nosniff"))
+}
+
+async fn current_seller() -> laravel::Result<Seller> {
+    let setting = Setting::current().await?;
+    Ok(Seller {
+        name: setting.name,
+        address: setting.address,
+        phone: setting.phone,
+        email: setting.email,
+        tax_id: setting.tax_id,
+        logo: setting.logo,
+        format: setting.format,
+        footer: setting.footer,
+    })
 }
 
 fn validate_document_options(query: &DocumentQuery) -> laravel::Result<(String, String)> {

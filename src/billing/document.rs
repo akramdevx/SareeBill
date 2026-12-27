@@ -101,8 +101,11 @@ fn build_html(invoice: &Invoice, paper: &str, locale: &str, logo_data_uri: Optio
     );
 
     if !pdf {
+        let mm_label = if locale == "ar" { "ملم" } else { "mm" };
+        let label_80 = format!("80 {mm_label}");
+        let label_58 = format!("58 {mm_label}");
         let _ = write!(out, "<nav aria-label=\"{}\">", esc(&lang::get!("Paper size")));
-        for (key, label) in [("a4", "A4"), ("80", "80 mm"), ("58", "58 mm")] {
+        for (key, label) in [("a4", "A4"), ("80", label_80.as_str()), ("58", label_58.as_str())] {
             let _ = write!(
                 out,
                 "<a aria-current=\"{}\" href=\"/invoices/{}/preview?lang={locale}&amp;paper={key}\">{label}</a>",
@@ -170,16 +173,17 @@ fn build_html(invoice: &Invoice, paper: &str, locale: &str, logo_data_uri: Optio
             esc(&lang::get!("Unit price")),
         );
     }
+    let currency_label = localize_currency(&invoice.currency, locale);
     let _ = writeln!(
         out,
         "<th>{} <bdi>{}</bdi></th></tr></thead><tbody>",
         esc(&lang::get!("Amount")),
-        esc(&invoice.currency),
+        esc(currency_label),
     );
 
     for item in &invoice.items {
         let qty = money::trim(item.quantity, 3);
-        let unit = item.unit.as_deref().unwrap_or("");
+        let unit = localize_unit(item.unit.as_deref().unwrap_or(""), locale);
         let price = money::decimal(item.price, precision);
         let amount = money::decimal(item.amount, precision);
         if receipt {
@@ -229,11 +233,16 @@ fn build_html(invoice: &Invoice, paper: &str, locale: &str, logo_data_uri: Optio
             money::decimal(invoice.tax, precision),
         );
     }
+    let total_formatted = if invoice.seller.format == "before" {
+        format!("{currency_label} {}", money::decimal(invoice.total, precision))
+    } else {
+        format!("{} {currency_label}", money::decimal(invoice.total, precision))
+    };
     let _ = writeln!(
         out,
         "<div class=\"total\"><strong>{}</strong><bdi>{}</bdi></div>",
         esc(&lang::get!("Total")),
-        esc(&invoice.money(invoice.total)),
+        esc(&total_formatted),
     );
     if invoice.cancelled_at.is_some() {
         let _ = writeln!(
@@ -255,12 +264,15 @@ fn build_html(invoice: &Invoice, paper: &str, locale: &str, logo_data_uri: Optio
     out.push_str("</div>\n");
 
     if let Some(terms) = invoice.terms.as_deref().filter(|text| !text.is_empty()) {
+        let terms = localize_bilingual(terms, locale);
         let _ = writeln!(out, "<h2>{}</h2><p>{}</p>", esc(&lang::get!("Terms")), esc(terms));
     }
     if let Some(notes) = invoice.notes.as_deref().filter(|text| !text.is_empty()) {
+        let notes = localize_bilingual(notes, locale);
         let _ = writeln!(out, "<h2>{}</h2><p>{}</p>", esc(&lang::get!("Notes")), esc(notes));
     }
     if let Some(footer) = invoice.seller.footer.as_deref().filter(|text| !text.is_empty()) {
+        let footer = localize_bilingual(footer, locale);
         let _ = writeln!(out, "<footer>{}</footer>", esc(footer));
     }
     out.push_str("</main>\n");
@@ -277,6 +289,67 @@ fn build_html(invoice: &Invoice, paper: &str, locale: &str, logo_data_uri: Optio
 
     out.push_str("</body></html>\n");
     out
+}
+
+fn localize_currency<'a>(code: &'a str, locale: &str) -> &'a str {
+    if locale != "ar" {
+        return code;
+    }
+    match code {
+        "YER" => "ر.ي",
+        "SAR" => "ر.س",
+        "USD" => "$",
+        _ => code,
+    }
+}
+
+fn localize_unit<'a>(unit: &'a str, locale: &str) -> &'a str {
+    if locale != "ar" {
+        return unit;
+    }
+    match unit.trim().to_ascii_lowercase().as_str() {
+        "pc" | "pcs" | "piece" | "pieces" => "قطعة",
+        "unit" | "units" => "وحدة",
+        "hr" | "hrs" | "hour" | "hours" => "ساعة",
+        "day" | "days" => "يوم",
+        "month" | "months" => "شهر",
+        "year" | "years" => "سنة",
+        "service" | "services" => "خدمة",
+        "item" | "items" => "بند",
+        "job" => "عمل",
+        "session" => "جلسة",
+        "project" => "مشروع",
+        "box" | "boxes" => "صندوق",
+        "set" => "طقم",
+        "kg" => "كجم",
+        "g" => "جم",
+        "liter" | "litre" | "l" => "لتر",
+        "meter" | "metre" | "m" => "متر",
+        _ => unit,
+    }
+}
+
+fn has_arabic(text: &str) -> bool {
+    text.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c))
+}
+
+/// For bilingual values separated by ` · ` (such as seeded terms/footer),
+/// returns only the half matching the active locale.
+fn localize_bilingual<'a>(text: &'a str, locale: &str) -> &'a str {
+    let Some((left, right)) = text.split_once(" · ") else {
+        return text;
+    };
+    let left_ar = has_arabic(left);
+    let right_ar = has_arabic(right);
+    if left_ar == right_ar {
+        return text;
+    }
+    let pick_ar = locale == "ar";
+    if left_ar == pick_ar {
+        left.trim()
+    } else {
+        right.trim()
+    }
 }
 
 fn write_seller(out: &mut String, seller: &Seller) {
