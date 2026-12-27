@@ -336,9 +336,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const sidebarContent = (
         <div className="flex h-full flex-col bg-white dark:bg-slate-900">
             <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-100 px-5 dark:border-slate-800/80">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-teal-800 text-sm font-bold text-white shadow-sm shadow-teal-900/20">
-                    S
-                </div>
+                <img src="/brand/sareebill.svg" alt="" className="size-9 shrink-0" />
                 <div className="min-w-0">
                     <span className="block truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
                         {locale === 'ar' ? 'سريع بيل' : props.name || 'SareeBill'}

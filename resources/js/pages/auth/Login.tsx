@@ -80,9 +80,7 @@ export default function Login() {
 
                 <Card className="relative z-10 w-full max-w-md p-8 shadow-lg shadow-slate-900/5 dark:shadow-none">
                     <div className="mb-7 flex flex-col items-center text-center">
-                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-teal-800 text-xl font-bold text-white shadow-md shadow-teal-900/20">
-                            S
-                        </div>
+                        <img src="/brand/sareebill.svg" alt="" className="mb-4 size-12" />
                         <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                             {locale === 'ar' ? 'سريع بيل' : props.name || 'SareeBill'}
                         </h1>
