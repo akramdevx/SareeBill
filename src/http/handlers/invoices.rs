@@ -19,6 +19,50 @@ pub struct InvoiceFilters {
     pub dir: Option<String>,
 }
 
+#[laravel::query]
+pub struct CustomerLookup {
+    pub q: Option<String>,
+}
+
+pub async fn customers(
+    Authenticated(user): Authenticated<crate::models::User>,
+    Query(query): Query<CustomerLookup>,
+) -> laravel::Result<laravel::http::Json<Vec<serde_json::Value>>> {
+    laravel::abort_unless(
+        user.has_permission("view_any_invoice").await?
+            || user.has_permission("create_invoice").await?
+            || user.has_permission("update_invoice").await?,
+        403,
+    )?;
+
+    let term = query.q.as_deref().unwrap_or_default().trim();
+    let pattern = format!("%{term}%");
+    let rows = laravel::db::query!(
+        "SELECT * FROM customers
+         WHERE {term} = '' OR name ILIKE {pattern} OR email ILIKE {pattern}
+            OR phone ILIKE {pattern} OR tax_id ILIKE {pattern}
+         ORDER BY name, id LIMIT 30"
+    )
+    .select_as::<Customer>()
+    .await?;
+    Ok(laravel::http::Json(rows.into_iter().map(customer_option).collect()))
+}
+
+fn customer_option(customer: Customer) -> serde_json::Value {
+    serde_json::json!({"id": customer.id, "name": customer.name, "phone": customer.phone})
+}
+
+async fn selected_customer(id: Option<i64>) -> laravel::Result<Vec<serde_json::Value>> {
+    let Some(id) = id else {
+        return Ok(vec![]);
+    };
+    Ok(Customer::first_where(Customer::id.eq(id))
+        .await?
+        .into_iter()
+        .map(customer_option)
+        .collect())
+}
+
 #[laravel::input]
 pub struct InvoiceItemInput {
     pub product_id: Option<i64>,
@@ -108,36 +152,7 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
     };
     let asc = dir == "asc";
 
-    let matching_ids: Option<Vec<i64>> = if let Some(term) = search {
-        let pattern = format!("%{term}%");
-        let rows = laravel::db::query!(
-            "SELECT i.id FROM invoices i
-             LEFT JOIN customers c ON c.id = i.customer_id
-             WHERE i.number ILIKE {pattern}
-                OR i.notes ILIKE {pattern}
-                OR i.terms ILIKE {pattern}
-                OR i.currency ILIKE {pattern}
-                OR c.name ILIKE {pattern}
-                OR c.email ILIKE {pattern}
-                OR c.phone ILIKE {pattern}
-                OR i.customer_snapshot->>'name' ILIKE {pattern}
-                OR EXISTS (
-                    SELECT 1 FROM invoice_items ii
-                    WHERE ii.invoice_id = i.id AND ii.description ILIKE {pattern}
-                )"
-        )
-        .select()
-        .await?;
-        let mut ids = Vec::with_capacity(rows.len());
-        for row in rows {
-            ids.push(row.try_get::<i64>("id")?);
-        }
-        Some(ids)
-    } else {
-        None
-    };
-
-    let mut query = Invoice::query()
+    let query = Invoice::query()
         .with_sum(Invoice::receipts, Payment::amount)
         .when_some(filters.customer_id, |query, id| {
             query.filter(Invoice::customer_id.eq(id))
@@ -156,13 +171,20 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
             _ => query,
         });
 
-    if let Some(ids) = matching_ids {
-        if ids.is_empty() {
-            query = query.filter(Invoice::id.eq(-1i64));
-        } else {
-            query = query.filter(Invoice::id.is_in(ids));
-        }
-    }
+    let query = query.when_some(search, |query, term| {
+        let pattern = format!("%{term}%");
+        query.filter(laravel::db::raw!(
+            "(invoices.number ILIKE {pattern}
+              OR invoices.notes ILIKE {pattern}
+              OR invoices.terms ILIKE {pattern}
+              OR invoices.currency ILIKE {pattern}
+              OR invoices.buyer->>'name' ILIKE {pattern}
+              OR EXISTS (SELECT 1 FROM customers c WHERE c.id = invoices.customer_id
+                  AND (c.name ILIKE {pattern} OR c.email ILIKE {pattern} OR c.phone ILIKE {pattern}))
+              OR EXISTS (SELECT 1 FROM invoice_items ii WHERE ii.invoice_id = invoices.id
+                  AND ii.description ILIKE {pattern}))"
+        ))
+    });
 
     let query = match (sort, asc) {
         ("number", true) => query.order_by(Invoice::number),
@@ -200,7 +222,7 @@ pub async fn index(Query(filters): Query<InvoiceFilters>) -> laravel::Result<Pag
         })
     });
 
-    let customers = Customer::query().order_by(Customer::name).get().await?;
+    let customers = selected_customer(filters.customer_id).await?;
     let currencies = Currency::query().order_by(Currency::code).get().await?;
 
     Ok(inertia::render(
@@ -238,7 +260,7 @@ pub async fn create(Query(query): Query<InvoiceCreateQuery>) -> laravel::Result<
         .find(|c| c.code == settings.currency)
         .map(|c| c.precision as u32)
         .unwrap_or_else(|| money::precision(&settings.currency));
-    let customers = Customer::query().order_by(Customer::name).get().await?;
+    let customers = selected_customer(query.customer_id).await?;
     let products = product_options(&settings.currency, &settings.format).await?;
 
     Ok(inertia::render(
@@ -310,7 +332,7 @@ pub async fn edit(mut invoice: Invoice) -> laravel::Result<Response> {
     let settings = Setting::current().await?;
     let currencies = Currency::active_list().await?;
     let precision = invoice.precision as u32;
-    let customers = Customer::query().order_by(Customer::name).get().await?;
+    let customers = selected_customer(invoice.customer_id).await?;
     let products = product_options(&invoice.currency, &invoice.seller.format).await?;
 
     Ok(inertia::render(

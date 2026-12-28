@@ -117,12 +117,13 @@ pub async fn show(Query(query): Query<DashboardQuery>) -> laravel::Result<Page> 
             COALESCE(SUM(i.total), 0)::bigint AS total_issued,
             COUNT(*) FILTER (
                 WHERE i.due_date < {current_day}
-                  AND i.total > COALESCE((
-                      SELECT SUM(p.amount) FROM payments p
-                      WHERE p.invoice_id = i.id AND p.reversed_at IS NULL
-                  ), 0)
+                  AND i.total > COALESCE(receipts.collected, 0)
             )::bigint AS overdue_count
          FROM invoices i
+         LEFT JOIN (
+             SELECT invoice_id, SUM(amount) AS collected
+             FROM payments WHERE reversed_at IS NULL GROUP BY invoice_id
+         ) receipts ON receipts.invoice_id = i.id
          WHERE i.number IS NOT NULL AND i.cancelled_at IS NULL
          GROUP BY i.currency, i.precision"
     )

@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 import { AppShell } from '@/components/AppShell';
+import { SearchableSelect } from '@/components/SearchableSelect';
 import {
     Button,
     Card,
@@ -101,16 +102,16 @@ export default function InvoicesIndex({
                         <option value="overdue">{t('Overdue')}</option>
                         <option value="cancelled">{t('Cancelled')}</option>
                     </Select>
-                    <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-                        <option value="">
-                            {t('Customer')}: {t('All')}
-                        </option>
-                        {customers.map((customer) => (
-                            <option key={customer.id} value={customer.id}>
-                                {customer.name}
-                            </option>
-                        ))}
-                    </Select>
+                    <SearchableSelect
+                        value={customerId}
+                        options={customers.map((customer) => ({ value: String(customer.id), label: customer.name }))}
+                        searchUrl="/invoices/customer-options"
+                        onChange={setCustomerId}
+                        placeholder={`${t('Customer')}: ${t('All')}`}
+                        searchPlaceholder={t('Search customer...')}
+                        emptyLabel={t('No matching customers.')}
+                        clearLabel={t('Clear')}
+                    />
                     <div className="flex gap-2">
                         <Button type="submit" className="flex-1">
                             {t('Filter')}

@@ -287,6 +287,7 @@ export function InvoiceForm({
                             <SearchableSelect
                                 value={form.data.customer_id}
                                 options={customerOptions}
+                                searchUrl="/invoices/customer-options"
                                 onChange={(val) => form.setData('customer_id', val)}
                                 placeholder={t('Walk-in customer')}
                                 searchPlaceholder={t('Search customer...')}
