@@ -1,4 +1,5 @@
 mod inspire;
+mod load_sample;
 pub mod owner;
 pub mod shield;
 
