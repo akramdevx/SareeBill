@@ -14,6 +14,7 @@ const MAX_VISIBLE = 50;
 export function SearchableSelect({
     value,
     options,
+    searchUrl,
     onChange,
     placeholder,
     searchPlaceholder,
@@ -25,6 +26,7 @@ export function SearchableSelect({
 }: {
     value: string;
     options: ComboboxOption[];
+    searchUrl?: string;
     onChange: (value: string) => void;
     placeholder: string;
     searchPlaceholder: string;
@@ -40,9 +42,43 @@ export function SearchableSelect({
     const [query, setQuery] = useState('');
     const [highlight, setHighlight] = useState(0);
 
-    const selected = useMemo(() => options.find((opt) => opt.value === value) ?? null, [options, value]);
+    const [picked, setPicked] = useState<ComboboxOption | null>(null);
+    const [remote, setRemote] = useState<{ query: string; options: ComboboxOption[] } | null>(null);
+    const selected = options.find((opt) => opt.value === value) ?? (picked?.value === value ? picked : null);
+
+    useEffect(() => {
+        if (!open || !searchUrl) return;
+        const controller = new AbortController();
+        const timer = window.setTimeout(async () => {
+            try {
+                const response = await fetch(`${searchUrl}?q=${encodeURIComponent(query)}`, {
+                    signal: controller.signal,
+                    headers: { Accept: 'application/json' },
+                });
+                if (!response.ok) return;
+                const rows: { id: number; name: string; phone?: string | null }[] = await response.json();
+                if (!controller.signal.aborted) {
+                    setRemote({
+                        query,
+                        options: rows.map((row) => ({
+                            value: String(row.id),
+                            label: row.name,
+                            sublabel: row.phone ?? undefined,
+                        })),
+                    });
+                }
+            } catch {
+                // A canceled or failed lookup must not replace the current selection.
+            }
+        }, 200);
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [open, query, searchUrl]);
 
     const filtered = useMemo(() => {
+        if (searchUrl) return remote?.query === query ? remote.options : [];
         const term = query.trim().toLowerCase();
         if (!term) return options.slice(0, MAX_VISIBLE);
         const matches: ComboboxOption[] = [];
@@ -54,9 +90,10 @@ export function SearchableSelect({
             }
         }
         return matches;
-    }, [options, query]);
+    }, [options, query, remote, searchUrl]);
 
     const totalMatches = useMemo(() => {
+        if (searchUrl) return filtered.length;
         const term = query.trim().toLowerCase();
         if (!term) return options.length;
         let count = 0;
@@ -65,7 +102,7 @@ export function SearchableSelect({
             if (hay.includes(term)) count++;
         }
         return count;
-    }, [options, query]);
+    }, [options, query, filtered.length, searchUrl]);
 
     useEffect(() => {
         if (!open) return;
@@ -88,6 +125,7 @@ export function SearchableSelect({
     }, [open]);
 
     const pick = (nextValue: string) => {
+        setPicked(filtered.find((option) => option.value === nextValue) ?? null);
         onChange(nextValue);
         setOpen(false);
     };

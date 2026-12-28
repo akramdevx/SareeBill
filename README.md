@@ -71,6 +71,18 @@ To load the optional demo dataset (requires `APP_ENV=local` and an empty ledger)
 cargo run -- db:seed
 ```
 
+For load testing on a migrated local database with an active currency:
+
+```bash
+cargo run -- invoice:load-sample
+```
+
+The command fills up to 10 batches of 100,000 linked records each and skips
+batches already loaded. The full dataset has 100,000 customers, 50,000 products,
+350,000 invoices, 350,000 invoice items, and 150,000 payments. It does this
+without changing existing records. The sample uses synthetic email addresses and
+reserves the `SB-LOAD-` prefix for test SKUs, invoice numbers, and payment references.
+
 Install frontend dependencies and start the dev server:
 
 ```bash

@@ -73,6 +73,7 @@ pub fn routes(route: &mut Router) {
             .middleware(ensure_permission("update_product"));
 
         // Invoices
+        route.get("/invoices/customer-options", invoices::customers);
         route
             .get("/invoices", invoices::index)
             .middleware(ensure_permission("view_any_invoice"));

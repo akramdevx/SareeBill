@@ -163,9 +163,9 @@ export function StatusBadge({ status }: { status: string }) {
     const label = STATUS_LABELS[status] ?? status;
     return (
         <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${style.badge}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${style.badge}`}
         >
-            <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${style.dot}`} />
             {t(label)}
         </span>
     );

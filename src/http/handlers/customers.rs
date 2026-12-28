@@ -103,26 +103,30 @@ pub async fn index(Query(filters): Query<CustomerFilters>) -> laravel::Result<Pa
 
     let customers = query.paginate(25).await?.with_query_string();
 
-    let balance_rows: Vec<CustomerBalance> = db::query!(
-        "SELECT invoices.customer_id,
+    let customer_ids: Vec<i64> = customers.items().iter().map(|customer| customer.id).collect();
+    let balance_rows: Vec<CustomerBalance> = if customer_ids.is_empty() {
+        Vec::new()
+    } else {
+        db::query!(
+            "SELECT invoices.customer_id,
                 invoices.currency,
                 invoices.precision,
                 COALESCE(SUM(invoices.total - COALESCE(receipts.collected, 0)), 0)::bigint AS outstanding
          FROM invoices
-         LEFT JOIN (
-             SELECT invoice_id, SUM(amount) AS collected
+         LEFT JOIN LATERAL (
+             SELECT SUM(amount) AS collected
              FROM payments
-             WHERE reversed_at IS NULL
-             GROUP BY invoice_id
-         ) receipts ON receipts.invoice_id = invoices.id
+             WHERE invoice_id = invoices.id AND reversed_at IS NULL
+         ) receipts ON true
          WHERE invoices.number IS NOT NULL
            AND invoices.cancelled_at IS NULL
-           AND invoices.customer_id IS NOT NULL
+           AND invoices.customer_id IN ({...customer_ids})
          GROUP BY invoices.customer_id, invoices.currency, invoices.precision
          ORDER BY invoices.currency"
-    )
-    .select_as::<CustomerBalance>()
-    .await?;
+        )
+        .select_as::<CustomerBalance>()
+        .await?
+    };
 
     let mut balances: HashMap<i64, Vec<String>> = HashMap::new();
     for row in balance_rows {

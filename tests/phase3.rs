@@ -17,6 +17,7 @@ async fn non_owner_staff_cannot_access_owner_routes(app: Application) {
         "/customers",
         "/products",
         "/invoices",
+        "/invoices/customer-options",
         "/payments",
         "/reports",
         "/reports.csv",
@@ -47,6 +48,72 @@ async fn dashboard_and_reports_render_with_seeded_ledger(app: Application) {
         .acting_as(&owner)
         .await
         .assert_redirect_to("/reports");
+}
+
+#[laravel::test]
+async fn report_totals_respect_currency_dates_and_reversed_payments(app: Application) {
+    seeders::database().await.unwrap();
+    let owner = User::first_where(User::is_owner.eq(Some(true))).await.unwrap().unwrap();
+
+    for (kind, count, total, balance) in [
+        ("sales", 2, "52,500 YER", "31,500 YER"),
+        ("paid", 1, "21,000 YER", "0 YER"),
+        ("open", 1, "31,500 YER", "31,500 YER"),
+        ("balances", 1, "0 YER", "31,500 YER"),
+        ("payments", 1, "21,000 YER", "0 YER"),
+    ] {
+        app.get(format!("/reports?type={kind}&currency=YER"))
+            .acting_as(&owner)
+            .await
+            .assert_inertia()
+            .equals("totals.by_currency.0.count", count)
+            .equals("totals.by_currency.0.total_formatted", total)
+            .equals("totals.by_currency.0.balance_formatted", balance);
+    }
+
+    app.get(format!("/reports?type=sales&currency=YER&from={}", today()))
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("totals.by_currency", json!([]));
+
+    let payment = Payment::first_where(Payment::amount.eq(21_000_i64))
+        .await
+        .unwrap()
+        .unwrap();
+    app::billing::actions::reverse(payment.id, "Test reversal")
+        .await
+        .unwrap();
+    app.get("/reports?type=payments&currency=YER")
+        .acting_as(&owner)
+        .await
+        .assert_inertia()
+        .equals("totals.by_currency", json!([]));
+}
+
+#[laravel::test]
+async fn invoice_customer_lookup_is_bounded_and_searches_all_customers(app: Application) {
+    let owner = User::factory().owner().create().await.unwrap();
+    for n in 1..=31 {
+        create!(Customer {
+            name: format!("Customer {n:02}")
+        })
+        .await
+        .unwrap();
+    }
+
+    app.get("/invoices/customer-options")
+        .acting_as(&owner)
+        .await
+        .assert_ok()
+        .assert_json_count(30);
+    app.get("/invoices/customer-options?q=customer%2031")
+        .acting_as(&owner)
+        .await
+        .assert_ok()
+        .assert_json_count(1)
+        .assert_json_path("0.name", "Customer 31");
+    app.get("/invoices?search=customer").acting_as(&owner).await.assert_ok();
 }
 
 #[laravel::test]

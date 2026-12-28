@@ -135,6 +135,17 @@ pub struct CurrencyTotal {
     pub balance_formatted: String,
 }
 
+#[derive(db::FromRow)]
+struct TotalGroup {
+    currency: String,
+    precision: i16,
+    rate_date: Date,
+    snapshot_rate: f64,
+    total: i64,
+    balance: i64,
+    count: i64,
+}
+
 impl Report {
     /// Computes totals across ALL matching records (not just the current page), grouped by currency.
     pub async fn totals(&self) -> laravel::Result<ReportTotals> {
@@ -148,48 +159,38 @@ impl Report {
         let mut conv_total = 0i64;
         let mut conv_balance = 0i64;
 
-        match self.kind {
-            Kind::Balances => {
-                for row in self.balances().get::<Balance>().await? {
-                    let prec = row.precision as u32;
-                    let rate = rates.rate_on(&row.currency, laravel::time::today(), 0.0);
-                    let entry = buckets.entry(row.currency.clone()).or_insert((prec, 0, 0, 0));
-                    entry.1 += 1;
-                    entry.3 += row.outstanding;
-                    conv_count += 1;
-                    conv_balance += money::convert_minor(row.outstanding, prec, default_prec, rate).unwrap_or(0);
-                }
-            }
-            Kind::Payments => {
-                for payment in self.payments().get().await? {
-                    if payment.reversed_at.is_some() {
-                        continue;
-                    }
-                    let code = payment.invoice.currency.clone();
-                    let prec = payment.invoice.precision as u32;
-                    let rate = rates.rate_on(&code, payment.date, payment.invoice.exchange_rate);
-                    let entry = buckets.entry(code).or_insert((prec, 0, 0, 0));
-                    entry.1 += 1;
-                    entry.2 += payment.amount;
-                    conv_count += 1;
-                    conv_total += money::convert_minor(payment.amount, prec, default_prec, rate).unwrap_or(0);
-                }
-            }
-            _ => {
-                for invoice in self.invoices().get().await? {
-                    let paid = invoice.collected();
-                    let balance = invoice.balance(paid);
-                    let prec = invoice.precision as u32;
-                    let rate = rates.rate_on(&invoice.currency, invoice.issue_date, invoice.exchange_rate);
-                    let entry = buckets.entry(invoice.currency.clone()).or_insert((prec, 0, 0, 0));
-                    entry.1 += 1;
-                    entry.2 += invoice.total;
-                    entry.3 += balance;
-                    conv_count += 1;
-                    conv_total += money::convert_minor(invoice.total, prec, default_prec, rate).unwrap_or(0);
-                    conv_balance += money::convert_minor(balance, prec, default_prec, rate).unwrap_or(0);
-                }
-            }
+        let groups = db::table(db::sub(self.total_amounts(), "amounts"))
+            .select((
+                "currency",
+                "precision",
+                "rate_date",
+                "snapshot_rate",
+                "total",
+                "balance",
+                db::raw!("count(*)").alias("count"),
+            ))
+            .group_by([
+                "currency",
+                "precision",
+                "rate_date",
+                "snapshot_rate",
+                "total",
+                "balance",
+            ])
+            .get::<TotalGroup>()
+            .await?;
+
+        // Group identical amounts so conversion still rounds each individual record before summing.
+        for group in groups {
+            let prec = group.precision as u32;
+            let rate = rates.rate_on(&group.currency, group.rate_date, group.snapshot_rate);
+            let entry = buckets.entry(group.currency).or_insert((prec, 0, 0, 0));
+            entry.1 += group.count as usize;
+            entry.2 += group.total * group.count;
+            entry.3 += group.balance * group.count;
+            conv_count += group.count as usize;
+            conv_total += money::convert_minor(group.total, prec, default_prec, rate).unwrap_or(0) * group.count;
+            conv_balance += money::convert_minor(group.balance, prec, default_prec, rate).unwrap_or(0) * group.count;
         }
 
         let by_currency: Vec<CurrencyTotal> = buckets
@@ -404,6 +405,52 @@ impl Report {
         }
     }
 
+    fn total_amounts(&self) -> db::Builder {
+        match self.kind {
+            Kind::Balances => {
+                let today = laravel::time::today();
+                db::table(db::sub(self.balances().unordered(), "balances")).select((
+                    "currency",
+                    "precision",
+                    db::raw!("{today}::date").alias("rate_date"),
+                    db::raw!("0::double precision").alias("snapshot_rate"),
+                    db::raw!("0::bigint").alias("total"),
+                    db::raw!("outstanding::bigint").alias("balance"),
+                ))
+            }
+            Kind::Payments => db::table("payments")
+                .join("invoices", col("invoices.id").eq(col("payments.invoice_id")))
+                .filter(col("payments.reversed_at").is_null())
+                .when_some(self.currency.as_deref(), |q, code| q.filter(Invoice::currency.eq(code)))
+                .when_some(self.from, |query, from| query.filter(Payment::date.ge(from)))
+                .when_some(self.to, |query, to| query.filter(Payment::date.le(to)))
+                .select((
+                    "invoices.currency",
+                    "invoices.precision",
+                    col("payments.date").alias("rate_date"),
+                    col("invoices.exchange_rate").alias("snapshot_rate"),
+                    col("payments.amount").alias("total"),
+                    db::raw!("0::bigint").alias("balance"),
+                )),
+            _ => self
+                .issued_with_receipts()
+                .when(self.kind == Kind::Paid, |query| {
+                    query.filter(db::raw!("invoices.total = coalesce(receipts.collected, 0)"))
+                })
+                .when(self.kind == Kind::Open, |query| {
+                    query.filter(db::raw!("invoices.total > coalesce(receipts.collected, 0)"))
+                })
+                .select((
+                    "invoices.currency",
+                    "invoices.precision",
+                    col("invoices.issue_date").alias("rate_date"),
+                    col("invoices.exchange_rate").alias("snapshot_rate"),
+                    "invoices.total",
+                    db::raw!("(invoices.total - coalesce(receipts.collected, 0))::bigint").alias("balance"),
+                )),
+        }
+    }
+
     fn invoices(&self) -> db::Builder<Invoice> {
         let status = match self.kind {
             Kind::Paid => Invoice::paid_status(),
@@ -438,7 +485,7 @@ impl Report {
             .latest(Payment::id)
     }
 
-    fn balances(&self) -> db::Builder {
+    fn issued_with_receipts(&self) -> db::Builder {
         let collected = db::table("payments")
             .select(("invoice_id", col("amount").sum().alias("collected")))
             .filter(col("reversed_at").is_null())
@@ -449,6 +496,14 @@ impl Report {
                 db::sub(collected, "receipts"),
                 col("receipts.invoice_id").eq(col("invoices.id")),
             )
+            .filter(Invoice::issued())
+            .when_some(self.currency.as_deref(), |q, code| q.filter(Invoice::currency.eq(code)))
+            .when_some(self.from, |query, from| query.filter(Invoice::issue_date.ge(from)))
+            .when_some(self.to, |query, to| query.filter(Invoice::issue_date.le(to)))
+    }
+
+    fn balances(&self) -> db::Builder {
+        self.issued_with_receipts()
             .left_join("customers", col("customers.id").eq(col("invoices.customer_id")))
             .select((
                 "invoices.customer_id",
@@ -457,12 +512,6 @@ impl Report {
                 col("invoices.precision").alias("precision"),
                 db::raw!("sum(invoices.total - coalesce(receipts.collected, 0))").alias("outstanding"),
             ))
-            .filter(Invoice::issued())
-            .when_some(self.currency.as_deref(), |query, code| {
-                query.filter(Invoice::currency.eq(code))
-            })
-            .when_some(self.from, |query, from| query.filter(Invoice::issue_date.ge(from)))
-            .when_some(self.to, |query, to| query.filter(Invoice::issue_date.le(to)))
             .group_by([
                 "invoices.customer_id",
                 "customers.name",
