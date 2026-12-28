@@ -169,33 +169,35 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
             <table className="w-full text-start text-sm">
                 <thead className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:border-slate-800 dark:bg-slate-800/30 dark:text-slate-400">
                     <tr>
-                        <th className="px-5 py-3 text-start">{t('Number')}</th>
-                        <th className="px-5 py-3 text-start">{t('Customer')}</th>
-                        <th className="px-5 py-3 text-start">{t('Status')}</th>
-                        <th className="px-5 py-3 text-end">{t('Total')}</th>
-                        <th className="px-5 py-3 text-end">{t('Balance')}</th>
+                        <th className="px-3 py-3 text-start">{t('Number')}</th>
+                        <th className="px-3 py-3 text-start">{t('Customer')}</th>
+                        <th className="px-3 py-3 text-start">{t('Status')}</th>
+                        <th className="px-3 py-3 text-end">{t('Total')}</th>
+                        <th className="px-3 py-3 text-end">{t('Balance')}</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
                     {rows.map((row) => (
                         <tr key={row.id} className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
-                            <td className="px-5 py-3.5 font-semibold">
+                            <td className="px-3 py-3.5 font-semibold">
                                 <Link
                                     href={row.status === 'draft' ? `/invoices/${row.id}/edit` : `/invoices/${row.id}`}
-                                    className="text-teal-700 hover:underline dark:text-teal-400"
+                                    className="whitespace-nowrap text-teal-700 hover:underline dark:text-teal-400"
                                 >
-                                    {row.number ?? `#${row.id}`}
+                                    <bdi dir="ltr">{row.number ?? `#${row.id}`}</bdi>
                                 </Link>
                             </td>
-                            <td className="px-5 py-3.5 text-slate-700 dark:text-slate-300">{row.customer_name}</td>
-                            <td className="px-5 py-3.5">
+                            <td className="px-3 py-3.5 min-w-24 text-slate-700 dark:text-slate-300">
+                                {row.customer_name}
+                            </td>
+                            <td className="px-3 py-3.5">
                                 <StatusBadge status={row.status} />
                             </td>
-                            <td className="px-5 py-3.5 text-end text-slate-600 tabular-nums dark:text-slate-300">
-                                {row.formatted_total}
+                            <td className="px-3 py-3.5 text-end whitespace-nowrap text-slate-600 tabular-nums dark:text-slate-300">
+                                <bdi dir="ltr">{row.formatted_total}</bdi>
                             </td>
-                            <td className="px-5 py-3.5 text-end font-semibold text-slate-900 tabular-nums dark:text-white">
-                                {row.formatted_balance}
+                            <td className="px-3 py-3.5 text-end whitespace-nowrap font-semibold text-slate-900 tabular-nums dark:text-white">
+                                <bdi dir="ltr">{row.formatted_balance}</bdi>
                             </td>
                         </tr>
                     ))}
@@ -384,7 +386,7 @@ export default function Dashboard({
                 <TrendChart data={trend} />
             </Card>
 
-            <div className="grid gap-6 xl:grid-cols-2">
+            <div className="grid gap-6 2xl:grid-cols-2">
                 <Card className="overflow-hidden">
                     <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800/80">
                         <div className="flex items-center gap-2">
