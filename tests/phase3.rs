@@ -62,7 +62,7 @@ async fn report_totals_respect_currency_dates_and_reversed_payments(app: Applica
         ("balances", 1, "0 YER", "31,500 YER"),
         ("payments", 1, "21,000 YER", "0 YER"),
     ] {
-        app.get(&format!("/reports?type={kind}&currency=YER"))
+        app.get(format!("/reports?type={kind}&currency=YER"))
             .acting_as(&owner)
             .await
             .assert_inertia()
@@ -71,7 +71,7 @@ async fn report_totals_respect_currency_dates_and_reversed_payments(app: Applica
             .equals("totals.by_currency.0.balance_formatted", balance);
     }
 
-    app.get(&format!("/reports?type=sales&currency=YER&from={}", today()))
+    app.get(format!("/reports?type=sales&currency=YER&from={}", today()))
         .acting_as(&owner)
         .await
         .assert_inertia()
