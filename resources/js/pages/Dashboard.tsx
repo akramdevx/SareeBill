@@ -314,37 +314,24 @@ export default function Dashboard({
 
             {converted_totals && currencies.length > 1 && (
                 <Card className="mb-5 border-teal-200/70 bg-teal-50/40 px-5 py-3.5 dark:border-teal-900/50 dark:bg-teal-950/20">
-                    <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                        <span className="font-semibold text-teal-800 dark:text-teal-300">
-                            {t('Converted total')} ({converted_totals.currency})
-                        </span>
-                        <div className="flex flex-wrap items-center gap-5 text-xs tabular-nums text-slate-700 dark:text-slate-300">
-                            <span>
-                                {t('Today sales')}:{' '}
-                                <strong className="font-semibold text-slate-900 dark:text-white">
-                                    {converted_totals.today_sales_formatted}
-                                </strong>
-                            </span>
-                            <span>
-                                {t('This month sales')}:{' '}
-                                <strong className="font-semibold text-slate-900 dark:text-white">
-                                    {converted_totals.month_sales_formatted}
-                                </strong>
-                            </span>
-                            <span>
-                                {t('Collected this month')}:{' '}
-                                <strong className="font-semibold text-slate-900 dark:text-white">
-                                    {converted_totals.collected_month_formatted}
-                                </strong>
-                            </span>
-                            <span>
-                                {t('Outstanding')}:{' '}
-                                <strong className="font-semibold text-slate-900 dark:text-white">
-                                    {converted_totals.outstanding_formatted}
-                                </strong>
-                            </span>
-                        </div>
-                    </div>
+                    <h2 className="text-sm font-semibold text-teal-800 dark:text-teal-300">
+                        {t('Converted total')} (<bdi>{converted_totals.currency}</bdi>)
+                    </h2>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-teal-900/10 pt-3 sm:grid-cols-4 dark:border-teal-100/10">
+                        {[
+                            [t('Today sales'), converted_totals.today_sales_formatted],
+                            [t('This month sales'), converted_totals.month_sales_formatted],
+                            [t('Collected this month'), converted_totals.collected_month_formatted],
+                            [t('Outstanding'), converted_totals.outstanding_formatted],
+                        ].map(([label, value]) => (
+                            <div key={label} className="min-w-0">
+                                <dt className="text-xs text-slate-600 dark:text-slate-400">{label}</dt>
+                                <dd className="mt-1 text-sm font-semibold text-slate-900 tabular-nums [overflow-wrap:anywhere] dark:text-white">
+                                    <bdi dir="ltr">{value}</bdi>
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
                 </Card>
             )}
 
@@ -352,23 +339,21 @@ export default function Dashboard({
                 {cards.map((card) => {
                     const Icon = card.icon;
                     return (
-                        <Link key={card.label} href={card.href} className="group block">
-                            <Card className="p-5 transition-all hover:-translate-y-0.5 hover:border-teal-500/50 hover:shadow-md">
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="min-w-0">
-                                        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                                            {card.label}
-                                        </p>
-                                        <p className="mt-2 truncate text-2xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white">
-                                            {card.value}
-                                        </p>
-                                    </div>
+                        <Link key={card.label} href={card.href} className="group block min-w-0 rounded-xl">
+                            <Card className="h-full p-4 transition-shadow hover:border-teal-500/50 hover:shadow-md sm:p-5">
+                                <div className="flex items-center justify-between gap-3">
+                                    <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                                        {card.label}
+                                    </p>
                                     <div
-                                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${card.iconClass}`}
+                                        className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${card.iconClass}`}
                                     >
-                                        <Icon className="h-5 w-5" />
+                                        <Icon className="size-5" aria-hidden="true" />
                                     </div>
                                 </div>
+                                <p className="mt-3 text-2xl leading-tight font-bold tracking-tight text-slate-900 tabular-nums [overflow-wrap:anywhere] dark:text-white">
+                                    <bdi dir="ltr">{card.value}</bdi>
+                                </p>
                                 <p
                                     className={`mt-3 text-xs ${
                                         card.danger
